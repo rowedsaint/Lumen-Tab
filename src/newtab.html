@@ -12,6 +12,8 @@
   <div id="bg-dim"></div>
 
   <main id="stage">
+    <section id="greeting-card" class="glass widget hidden" data-widget="greeting"></section>
+
     <section id="clock-card" class="glass widget" data-widget="clock">
       <div id="time">--:--</div>
       <div id="date"></div>
@@ -30,10 +32,14 @@
       <div id="wx-forecast"></div>
     </section>
 
-    <form id="search" class="glass widget" data-widget="search" autocomplete="off">
+    <div id="search-wrap" class="widget" data-widget="search">
+    <form id="search" class="glass" autocomplete="off">
       <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="q" type="text" placeholder="Search the web" aria-label="Search">
+      <span class="beam glow" aria-hidden="true"><i></i></span>
+      <span class="beam" aria-hidden="true"><i></i></span>
     </form>
+    </div>
 
     <section id="shortcuts" class="widget" data-widget="shortcuts"></section>
   </main>
@@ -43,189 +49,463 @@
   </button>
 
   <!-- Settings panel -->
-  <aside id="settings" class="glass panel" aria-hidden="true">
+  <aside id="settings" class="panel" aria-hidden="true">
     <header>
-      <h2>Customise</h2>
+      <div>
+        <h2>Customise</h2>
+        <p class="muted small">Changes save automatically</p>
+      </div>
       <button id="close-settings" class="icon-btn" aria-label="Close">✕</button>
     </header>
 
-    <nav class="tabs">
+    <nav class="seg tabs">
       <button data-tab="background" class="active">Background</button>
       <button data-tab="glass">Glass</button>
       <button data-tab="layout">Layout</button>
       <button data-tab="widgets">Widgets</button>
       <button data-tab="shortcuts">Shortcuts</button>
     </nav>
+    <div class="sep"></div>
 
     <!-- BACKGROUND -->
     <div class="tab-body" data-tab="background">
-      <div class="seg" id="bg-type">
-        <button data-v="color">Color</button>
-        <button data-v="gradient">Gradient</button>
-        <button data-v="image">Image</button>
-        <button data-v="transparent">See-through</button>
-      </div>
-
-      <div class="group" data-show="color">
-        <label class="row">Color <input type="color" id="bg-color"></label>
-        <div class="swatches" id="color-swatches"></div>
-      </div>
-
-      <div class="group" data-show="gradient">
-        <label class="row">From <input type="color" id="grad-a"></label>
-        <label class="row">To <input type="color" id="grad-b"></label>
-        <label class="row">Angle <input type="range" id="grad-angle" min="0" max="360"><output></output></label>
-        <label class="row"><span>Animate</span><input type="checkbox" id="grad-animate" class="switch"></label>
-        <div class="swatches" id="grad-swatches"></div>
-      </div>
-
-      <div class="group" data-show="image">
-        <div class="dropzone" id="dropzone">
-          <p>Drop an image here or</p>
-          <label class="btn">Choose file<input type="file" id="img-file" accept="image/*" hidden></label>
+      <section class="sec">
+        <h3>Type</h3>
+        <div class="seg" id="bg-type">
+          <button data-v="color">Color</button>
+          <button data-v="gradient">Gradient</button>
+          <button data-v="image">Image</button>
         </div>
-        <div class="url-row">
-          <input type="url" id="img-url" placeholder="…or paste an image URL">
-          <button class="btn" id="img-url-apply">Use</button>
+      </section>
+
+      <section class="sec" data-show="color">
+        <h3>Color</h3>
+        <div class="card">
+          <div class="row">
+            <span class="lbl">Background color<small>Pick any color, or a preset below</small></span>
+            <button type="button" class="color-btn" data-for="bg-color" aria-label="Pick background color"></button>
+            <input type="hidden" id="bg-color">
+          </div>
+          <div class="block"><div class="swatches" id="color-swatches"></div></div>
         </div>
-        <div class="thumbs" id="img-history"></div>
-      </div>
+      </section>
 
-      <div class="group note" data-show="transparent">
-        <p><strong>See-through mode</strong> makes the whole tab transparent, so your desktop shows through behind the glass.</p>
-        <p>Firefox draws an opaque backdrop by default. To turn it off (works best on Windows&nbsp;11):</p>
-        <ol>
-          <li>Open <code>about:config</code> and set <code>browser.tabs.allow_transparent_browser</code> to <code>true</code>.</li>
-          <li>Set <code>widget.windows.mica</code> to <code>true</code> for the frosted Windows backdrop.</li>
-          <li>Restart Firefox.</li>
-        </ol>
-        <p class="muted">Still opaque? Some Firefox versions also need a <code>userChrome.css</code> tweak. See the <a href="https://github.com/rowedsaint/Lumen-Tab#-see-through-mode" target="_blank" rel="noopener">full guide</a>.</p>
-      </div>
+      <section class="sec" data-show="gradient">
+        <h3>Gradient</h3>
+        <div class="card">
+          <div class="row">
+            <span class="lbl">Start color</span>
+            <button type="button" class="color-btn" data-for="grad-a" aria-label="Pick start color"></button>
+            <input type="hidden" id="grad-a">
+          </div>
+          <div class="row">
+            <span class="lbl">End color</span>
+            <button type="button" class="color-btn" data-for="grad-b" aria-label="Pick end color"></button>
+            <input type="hidden" id="grad-b">
+          </div>
+          <label class="row">
+            <span class="lbl">Angle<small>Direction of the blend</small></span>
+            <span class="ctl"><input type="range" id="grad-angle" min="0" max="360"><output></output></span>
+          </label>
+          <label class="row">
+            <span class="lbl">Animate<small>Slowly drifts the colors</small></span>
+            <input type="checkbox" id="grad-animate" class="switch">
+          </label>
+          <div class="block"><div class="swatches" id="grad-swatches"></div></div>
+        </div>
+      </section>
 
-      <div class="group" id="bg-blur-row">
-        <label class="row">Background blur <input type="range" id="bg-blur" min="0" max="40"><output></output></label>
-      </div>
-      <label class="row">Darken <input type="range" id="bg-dim-amt" min="0" max="80"><output></output></label>
+      <section class="sec" data-show="image">
+        <h3>Image</h3>
+        <div class="card">
+          <div class="block">
+            <div class="dropzone" id="dropzone">
+              <p>Drop an image here or</p>
+              <label class="btn">Choose file<input type="file" id="img-file" accept="image/*" hidden></label>
+            </div>
+          </div>
+          <div class="block">
+            <div class="url-row">
+              <input type="url" id="img-url" placeholder="…or paste an image URL">
+              <button class="btn" id="img-url-apply">Use</button>
+            </div>
+          </div>
+          <div class="block"><div class="thumbs" id="img-history"></div></div>
+        </div>
+      </section>
+
+      <section class="sec" id="bg-effects">
+        <h3>Effects</h3>
+        <div class="card">
+          <label class="row">
+            <span class="lbl">Blur<small>Softens the background</small></span>
+            <span class="ctl"><input type="range" id="bg-blur" min="0" max="40"><output></output></span>
+          </label>
+          <label class="row">
+            <span class="lbl">Darken<small>Helps text stand out</small></span>
+            <span class="ctl"><input type="range" id="bg-dim-amt" min="0" max="80"><output></output></span>
+          </label>
+        </div>
+      </section>
     </div>
 
     <!-- GLASS -->
     <div class="tab-body" data-tab="glass" hidden>
-      <label class="row">Frost (blur) <input type="range" id="glass-blur" min="0" max="60"><output></output></label>
-      <label class="row">Transparency <input type="range" id="glass-alpha" min="0" max="60"><output></output></label>
-      <label class="row">Saturation <input type="range" id="glass-sat" min="100" max="300"><output></output></label>
-      <label class="row">Shine <input type="range" id="glass-shine" min="0" max="100"><output></output></label>
-      <label class="row">Corner radius <input type="range" id="glass-radius" min="4" max="40"><output></output></label>
-      <label class="row">Tint <input type="color" id="glass-tint"></label>
-      <div class="seg" id="text-theme">
-        <button data-v="light">Light text</button>
-        <button data-v="dark">Dark text</button>
-      </div>
+      <section class="sec">
+        <h3>Glass</h3>
+        <div class="card">
+          <label class="row">
+            <span class="lbl">Frost<small>How much the glass blurs</small></span>
+            <span class="ctl"><input type="range" id="glass-blur" min="0" max="60"><output></output></span>
+          </label>
+          <label class="row">
+            <span class="lbl">Opacity<small>Clear to milky</small></span>
+            <span class="ctl"><input type="range" id="glass-alpha" min="0" max="60"><output></output></span>
+          </label>
+          <label class="row">
+            <span class="lbl">Saturation<small>Makes colors behind pop</small></span>
+            <span class="ctl"><input type="range" id="glass-sat" min="100" max="300"><output></output></span>
+          </label>
+          <label class="row">
+            <span class="lbl">Shine<small>Glossy highlight on edges</small></span>
+            <span class="ctl"><input type="range" id="glass-shine" min="0" max="100"><output></output></span>
+          </label>
+        </div>
+      </section>
+
+      <section class="sec">
+        <h3>Shape &amp; color</h3>
+        <div class="card">
+          <label class="row">
+            <span class="lbl">Corner radius</span>
+            <span class="ctl"><input type="range" id="glass-radius" min="4" max="40"><output></output></span>
+          </label>
+          <div class="row">
+            <span class="lbl">Tint<small>Color mixed into the glass</small></span>
+            <button type="button" class="color-btn" data-for="glass-tint" aria-label="Pick glass tint"></button>
+            <input type="hidden" id="glass-tint">
+          </div>
+        </div>
+      </section>
+
+      <section class="sec">
+        <h3>Text</h3>
+        <div class="seg" id="text-theme">
+          <button data-v="light">Light text</button>
+          <button data-v="dark">Dark text</button>
+        </div>
+      </section>
     </div>
 
     <!-- LAYOUT -->
     <div class="tab-body" data-tab="layout" hidden>
-      <h3>Arrangement</h3>
-      <div class="layouts" id="layout-pick">
-        <button data-v="center" title="Everything stacked in the middle">
-          <svg viewBox="0 0 48 32"><rect x="17" y="5" width="14" height="6" rx="2"/><rect x="11" y="14" width="26" height="4" rx="2"/><rect x="11" y="21" width="5" height="5" rx="1.5"/><rect x="18" y="21" width="5" height="5" rx="1.5"/><rect x="25" y="21" width="5" height="5" rx="1.5"/><rect x="32" y="21" width="5" height="5" rx="1.5"/></svg>
-          Centered
-        </button>
-        <button data-v="left" title="Everything aligned on the left">
-          <svg viewBox="0 0 48 32"><rect x="5" y="5" width="14" height="6" rx="2"/><rect x="5" y="14" width="24" height="4" rx="2"/><rect x="5" y="21" width="5" height="5" rx="1.5"/><rect x="12" y="21" width="5" height="5" rx="1.5"/><rect x="19" y="21" width="5" height="5" rx="1.5"/></svg>
-          Left
-        </button>
-        <button data-v="corners" title="Clock and weather in the corners, search in the middle">
-          <svg viewBox="0 0 48 32"><rect x="3" y="3" width="11" height="5" rx="2"/><rect x="34" y="3" width="11" height="5" rx="2"/><rect x="12" y="14" width="24" height="4" rx="2"/><rect x="14" y="25" width="20" height="4" rx="2"/></svg>
-          Corners
-        </button>
-        <button data-v="dock" title="Shortcuts in a dock along the bottom">
-          <svg viewBox="0 0 48 32"><rect x="17" y="5" width="14" height="6" rx="2"/><rect x="11" y="14" width="26" height="4" rx="2"/><rect x="14" y="24" width="20" height="5" rx="2.5"/></svg>
-          Dock
-        </button>
-      </div>
+      <section class="sec">
+        <h3>Arrangement</h3>
+        <div class="layouts" id="layout-pick">
+          <button data-v="center" title="Everything stacked in the middle">
+            <svg viewBox="0 0 48 32"><rect x="17" y="5" width="14" height="6" rx="2"/><rect x="11" y="14" width="26" height="4" rx="2"/><rect x="11" y="21" width="5" height="5" rx="1.5"/><rect x="18" y="21" width="5" height="5" rx="1.5"/><rect x="25" y="21" width="5" height="5" rx="1.5"/><rect x="32" y="21" width="5" height="5" rx="1.5"/></svg>
+            Centered
+          </button>
+          <button data-v="left" title="Everything aligned on the left">
+            <svg viewBox="0 0 48 32"><rect x="5" y="5" width="14" height="6" rx="2"/><rect x="5" y="14" width="24" height="4" rx="2"/><rect x="5" y="21" width="5" height="5" rx="1.5"/><rect x="12" y="21" width="5" height="5" rx="1.5"/><rect x="19" y="21" width="5" height="5" rx="1.5"/></svg>
+            Left
+          </button>
+          <button data-v="corners" title="Clock and weather in the corners, search in the middle">
+            <svg viewBox="0 0 48 32"><rect x="3" y="3" width="11" height="5" rx="2"/><rect x="34" y="3" width="11" height="5" rx="2"/><rect x="12" y="14" width="24" height="4" rx="2"/><rect x="14" y="25" width="20" height="4" rx="2"/></svg>
+            Corners
+          </button>
+          <button data-v="dock" title="Shortcuts in a dock along the bottom">
+            <svg viewBox="0 0 48 32"><rect x="17" y="5" width="14" height="6" rx="2"/><rect x="11" y="14" width="26" height="4" rx="2"/><rect x="14" y="24" width="20" height="5" rx="2.5"/></svg>
+            Dock
+          </button>
+        </div>
+      </section>
 
-      <h3>Typography</h3>
-      <label class="row">Font <select id="font"></select></label>
-      <label class="row">Clock font <select id="clock-font"></select></label>
-      <div class="group" id="custom-font-row">
-        <label class="row">Font name <input type="text" id="custom-font" placeholder="e.g. Poppins"></label>
-        <p class="muted small">Any font installed on your computer.</p>
-      </div>
-      <label class="row">Clock size <input type="range" id="clock-size" min="40" max="160"><output></output></label>
-      <label class="row">Clock weight <input type="range" id="clock-weight" min="100" max="900" step="100"><output></output></label>
+      <section class="sec">
+        <h3>Typography</h3>
+        <div class="card">
+          <label class="row">
+            <span class="lbl">Font</span>
+            <select id="font"></select>
+          </label>
+          <label class="row">
+            <span class="lbl">Clock font</span>
+            <select id="clock-font"></select>
+          </label>
+          <label class="row" id="custom-font-row">
+            <span class="lbl">Font name<small>Any font installed on your computer</small></span>
+            <input type="text" id="custom-font" placeholder="e.g. Poppins">
+          </label>
+          <label class="row">
+            <span class="lbl">Clock size</span>
+            <span class="ctl"><input type="range" id="clock-size" min="40" max="160"><output></output></span>
+          </label>
+          <label class="row">
+            <span class="lbl">Clock weight</span>
+            <span class="ctl"><input type="range" id="clock-weight" min="100" max="900" step="100"><output></output></span>
+          </label>
+        </div>
+      </section>
 
-      <h3>Sizing</h3>
-      <label class="row">Widget size <input type="range" id="scale" min="70" max="140"><output></output></label>
-      <div class="group" id="vpos-row">
-        <label class="row">Vertical position <input type="range" id="v-pos" min="5" max="60"><output></output></label>
-      </div>
-      <label class="row"><span>Hide settings button until hovered</span><input type="checkbox" id="gear-autohide" class="switch"></label>
+      <section class="sec">
+        <h3>Sizing</h3>
+        <div class="card">
+          <label class="row">
+            <span class="lbl">Widget size<small>Scales every widget</small></span>
+            <span class="ctl"><input type="range" id="scale" min="70" max="140"><output></output></span>
+          </label>
+          <label class="row" id="vpos-row">
+            <span class="lbl">Vertical position<small>Distance from the top</small></span>
+            <span class="ctl"><input type="range" id="v-pos" min="5" max="60"><output></output></span>
+          </label>
+        </div>
+      </section>
+
+      <section class="sec">
+        <h3>Interface</h3>
+        <div class="card">
+          <label class="row">
+            <span class="lbl">Hide settings button<small>Only appears when you hover it</small></span>
+            <input type="checkbox" id="gear-autohide" class="switch">
+          </label>
+        </div>
+      </section>
     </div>
 
     <!-- WIDGETS -->
     <div class="tab-body" data-tab="widgets" hidden>
-      <label class="row"><span><strong>Focus mode</strong><br><span class="muted small">Hide every widget, just the background</span></span><input type="checkbox" id="zen" class="switch"></label>
-
-      <h3>Clock</h3>
-      <label class="row"><span>Show clock</span><input type="checkbox" id="show-clock" class="switch"></label>
-      <label class="row"><span>Date</span><input type="checkbox" id="show-date" class="switch"></label>
-      <label class="row"><span>Seconds</span><input type="checkbox" id="clock-seconds" class="switch"></label>
-      <label class="row"><span>24-hour</span><input type="checkbox" id="clock-24" class="switch"></label>
-      <label class="row"><span>Greeting</span><input type="checkbox" id="show-greeting" class="switch"></label>
-      <label class="row">Your name <input type="text" id="user-name" placeholder="optional"></label>
-
-      <h3>Weather</h3>
-      <label class="row"><span>Show weather</span><input type="checkbox" id="show-weather" class="switch"></label>
-      <div class="group" id="wx-settings">
-        <div class="url-row">
-          <input type="text" id="wx-city" placeholder="Search for a city…">
-          <button class="btn" id="wx-find">Find</button>
+      <section class="sec">
+        <div class="card">
+          <label class="row">
+            <span class="lbl"><strong>Focus mode</strong><small>Hide every widget, just the background</small></span>
+            <input type="checkbox" id="zen" class="switch">
+          </label>
         </div>
-        <button class="btn ghost" id="wx-geo">Use my current location</button>
-        <ul id="wx-results" class="results"></ul>
-        <div class="row"><span>Location</span><span id="wx-current" class="muted">not set</span></div>
-        <div class="seg" id="wx-unit">
-          <button data-v="c">°C</button>
-          <button data-v="f">°F</button>
+      </section>
+
+      <section class="sec">
+        <h3>Clock</h3>
+        <div class="card">
+          <label class="row"><span class="lbl">Show clock</span><input type="checkbox" id="show-clock" class="switch"></label>
+          <label class="row"><span class="lbl">Date</span><input type="checkbox" id="show-date" class="switch"></label>
+          <label class="row"><span class="lbl">Seconds</span><input type="checkbox" id="clock-seconds" class="switch"></label>
+          <label class="row"><span class="lbl">24-hour</span><input type="checkbox" id="clock-24" class="switch"></label>
+          <label class="row"><span class="lbl">Greeting<small>Shown on its own when the clock is off</small></span><input type="checkbox" id="show-greeting" class="switch"></label>
+          <label class="row"><span class="lbl">Your name<small>Used in the greeting</small></span><input type="text" id="user-name" placeholder="Optional"></label>
         </div>
-        <label class="row"><span>3-day forecast</span><input type="checkbox" id="wx-forecast-on" class="switch"></label>
-        <p class="muted small">Weather comes from <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>. Only your chosen location is sent.</p>
-      </div>
+      </section>
 
-      <h3>Search</h3>
-      <label class="row"><span>Search bar</span><input type="checkbox" id="show-search" class="switch"></label>
-      <label class="row">Search engine
-        <select id="engine">
-          <option value="https://duckduckgo.com/?q=">DuckDuckGo</option>
-          <option value="https://www.google.com/search?q=">Google</option>
-          <option value="https://www.bing.com/search?q=">Bing</option>
-          <option value="https://search.brave.com/search?q=">Brave</option>
-          <option value="https://www.startpage.com/do/search?q=">Startpage</option>
-          <option value="https://www.ecosia.org/search?q=">Ecosia</option>
-          <option value="https://kagi.com/search?q=">Kagi</option>
-        </select>
-      </label>
+      <section class="sec">
+        <h3>Weather</h3>
+        <div class="card">
+          <label class="row"><span class="lbl">Show weather</span><input type="checkbox" id="show-weather" class="switch"></label>
+          <div id="wx-settings" class="card-group">
+            <div class="row">
+              <span class="lbl">Location</span>
+              <span id="wx-current" class="muted">not set</span>
+            </div>
+            <div class="block stack">
+              <div class="url-row">
+                <input type="text" id="wx-city" placeholder="Search for a city…">
+                <button class="btn" id="wx-find">Find</button>
+              </div>
+              <button class="btn ghost wide" id="wx-geo">Use my current location</button>
+              <ul id="wx-results" class="results"></ul>
+            </div>
+            <div class="row">
+              <span class="lbl">Units</span>
+              <div class="seg sm" id="wx-unit">
+                <button data-v="c">°C</button>
+                <button data-v="f">°F</button>
+              </div>
+            </div>
+            <label class="row"><span class="lbl">3-day forecast</span><input type="checkbox" id="wx-forecast-on" class="switch"></label>
+          </div>
+        </div>
+        <p class="muted small hint">Weather comes from <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>. Only your chosen location is sent.</p>
+      </section>
 
-      <h3>Shortcuts</h3>
-      <label class="row"><span>Show shortcuts</span><input type="checkbox" id="show-shortcuts" class="switch"></label>
-      <label class="row"><span>Labels</span><input type="checkbox" id="show-labels" class="switch"></label>
+      <section class="sec">
+        <h3>Search</h3>
+        <div class="card">
+          <label class="row"><span class="lbl">Search bar</span><input type="checkbox" id="show-search" class="switch"></label>
+          <label class="row">
+            <span class="lbl">Search engine</span>
+            <select id="engine">
+              <option value="https://duckduckgo.com/?q=">DuckDuckGo</option>
+              <option value="https://www.google.com/search?q=">Google</option>
+              <option value="https://www.bing.com/search?q=">Bing</option>
+              <option value="https://search.brave.com/search?q=">Brave</option>
+              <option value="https://www.startpage.com/do/search?q=">Startpage</option>
+              <option value="https://www.ecosia.org/search?q=">Ecosia</option>
+              <option value="https://kagi.com/search?q=">Kagi</option>
+            </select>
+          </label>
+          <label class="row">
+            <span class="lbl">Placeholder<small>Empty uses the engine name</small></span>
+            <input type="text" id="search-placeholder" placeholder="Search with…">
+          </label>
+          <label class="row"><span class="lbl">Open results in a new tab</span><input type="checkbox" id="search-newtab" class="switch"></label>
+          <label class="row"><span class="lbl">Focus on open<small>Start typing straight away</small></span><input type="checkbox" id="search-focus" class="switch"></label>
+        </div>
+      </section>
+
+      <section class="sec">
+        <h3>Search bar style</h3>
+        <div class="card">
+          <div class="row">
+            <span class="lbl">Style</span>
+            <div class="seg sm" id="search-style">
+              <button data-v="glass">Glass</button>
+              <button data-v="outline">Outline</button>
+              <button data-v="minimal">Minimal</button>
+            </div>
+          </div>
+          <div class="row">
+            <span class="lbl">Shape</span>
+            <div class="seg sm" id="search-shape">
+              <button data-v="pill">Pill</button>
+              <button data-v="rounded">Rounded</button>
+              <button data-v="square">Square</button>
+            </div>
+          </div>
+          <label class="row">
+            <span class="lbl">Height</span>
+            <span class="ctl"><input type="range" id="search-height" min="40" max="80"><output></output></span>
+          </label>
+          <label class="row">
+            <span class="lbl">Width<small>Share of the page column</small></span>
+            <span class="ctl"><input type="range" id="search-width" min="40" max="100"><output></output></span>
+          </label>
+          <label class="row"><span class="lbl">Search icon</span><input type="checkbox" id="search-icon" class="switch"></label>
+          <label class="row"><span class="lbl">Beam<small>A glow that travels around the edge</small></span><input type="checkbox" id="search-beam" class="switch"></label>
+          <div id="beam-opts" class="card-group">
+            <div class="block">
+              <div class="seg" id="beam-colors">
+                <button data-v="colorful">Colorful</button>
+                <button data-v="mono">Mono</button>
+                <button data-v="ocean">Ocean</button>
+                <button data-v="sunset">Sunset</button>
+                <button data-v="custom">Custom</button>
+              </div>
+            </div>
+            <div id="beam-custom" class="card-group">
+              <div class="row">
+                <span class="lbl">Tail<small>Where the streak fades out</small></span>
+                <button type="button" class="color-btn" data-for="beam-c1" aria-label="Pick beam tail color"></button>
+                <input type="hidden" id="beam-c1">
+              </div>
+              <div class="row">
+                <span class="lbl">Middle<small>The body of the streak</small></span>
+                <button type="button" class="color-btn" data-for="beam-c2" aria-label="Pick beam middle color"></button>
+                <input type="hidden" id="beam-c2">
+              </div>
+              <div class="row">
+                <span class="lbl">Head<small>The bright leading edge</small></span>
+                <button type="button" class="color-btn" data-for="beam-c3" aria-label="Pick beam head color"></button>
+                <input type="hidden" id="beam-c3">
+              </div>
+            </div>
+            <div class="row">
+              <span class="lbl">Show</span>
+              <div class="seg sm" id="beam-show">
+                <button data-v="always">Always</button>
+                <button data-v="focus">Typing</button>
+                <button data-v="hover">Hover</button>
+              </div>
+            </div>
+            <div class="row">
+              <span class="lbl">Beams</span>
+              <div class="seg sm" id="beam-count">
+                <button data-v="1">One</button>
+                <button data-v="2">Two</button>
+              </div>
+            </div>
+            <div class="row">
+              <span class="lbl">Direction</span>
+              <div class="seg sm" id="beam-dir">
+                <button data-v="cw">Clockwise</button>
+                <button data-v="reverse">Reverse</button>
+              </div>
+            </div>
+            <label class="row">
+              <span class="lbl">Speed<small>How fast it goes round</small></span>
+              <span class="ctl"><input type="range" id="beam-speed" min="1" max="10"><output></output></span>
+            </label>
+            <label class="row">
+              <span class="lbl">Length<small>How long the streak is</small></span>
+              <span class="ctl"><input type="range" id="beam-length" min="8" max="60"><output></output></span>
+            </label>
+            <label class="row">
+              <span class="lbl">Thickness<small>Width of the line</small></span>
+              <span class="ctl"><input type="range" id="beam-width" min="1" max="4" step="0.5"><output></output></span>
+            </label>
+            <label class="row">
+              <span class="lbl">Strength<small>How bright it is</small></span>
+              <span class="ctl"><input type="range" id="beam-strength" min="10" max="100"><output></output></span>
+            </label>
+            <label class="row">
+              <span class="lbl">Glow<small>Size of the halo, 0 for none</small></span>
+              <span class="ctl"><input type="range" id="beam-glow" min="0" max="24"><output></output></span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec">
+        <h3>Shortcuts</h3>
+        <div class="card">
+          <label class="row"><span class="lbl">Show shortcuts</span><input type="checkbox" id="show-shortcuts" class="switch"></label>
+          <label class="row"><span class="lbl">Labels<small>Names under each icon</small></span><input type="checkbox" id="show-labels" class="switch"></label>
+          <div class="row">
+            <span class="lbl">Alignment</span>
+            <div class="seg sm" id="sc-align">
+              <button data-v="start">Left</button>
+              <button data-v="center">Center</button>
+              <button data-v="end">Right</button>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
 
     <!-- SHORTCUTS -->
     <div class="tab-body" data-tab="shortcuts" hidden>
-      <ul id="sc-list"></ul>
-      <form id="sc-add" class="sc-form">
-        <input id="sc-name" placeholder="Name" required>
-        <input id="sc-url" placeholder="https://…" required>
-        <button class="btn">Add</button>
-      </form>
+      <section class="sec">
+        <h3>Your shortcuts</h3>
+        <div class="card"><ul id="sc-list"></ul></div>
+        <p class="muted small hint">Drag to reorder.</p>
+      </section>
+      <section class="sec">
+        <h3>Add a shortcut</h3>
+        <form id="sc-add" class="card sc-form">
+          <input id="sc-name" placeholder="Name" required>
+          <input id="sc-url" placeholder="https://…" required>
+          <button class="btn">Add</button>
+        </form>
+      </section>
     </div>
 
+    <div class="sep"></div>
     <footer>
       <button class="btn ghost" id="export">Export</button>
       <label class="btn ghost">Import<input type="file" id="import" accept="application/json" hidden></label>
+      <span class="spacer"></span>
       <button class="btn ghost danger" id="reset">Reset</button>
     </footer>
+
+    <!-- Shared color wheel, moved under whichever color row is being edited -->
+    <div id="cpick" class="cpick" hidden>
+      <div class="cp-wheel"><div class="cp-dim"></div><div class="cp-knob"></div></div>
+      <div class="cp-side">
+        <label class="cp-label">Brightness<input type="range" class="cp-val" min="0" max="100"></label>
+        <div class="cp-hexrow">
+          <span class="cp-prev"></span>
+          <input class="cp-hex" maxlength="7" spellcheck="false" aria-label="Hex color">
+        </div>
+        <div class="cp-presets"></div>
+      </div>
+    </div>
   </aside>
 
   <script src="newtab.js"></script>

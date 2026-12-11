@@ -6,7 +6,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
 const DEFAULTS = {
-  bgType: "gradient",     // color | gradient | image | transparent
+  bgType: "gradient",     // color | gradient | image
   bgColor: "#2b3a55",
   gradA: "#5b8cff",
   gradB: "#ff7ac6",
@@ -48,8 +48,30 @@ const DEFAULTS = {
   weatherForecast: true,
   showSearch: true,
   engine: "https://duckduckgo.com/?q=",
+  searchPlaceholder: "",  // empty = "Search with <engine>"
+  searchNewTab: false,
+  searchFocus: true,
+  searchStyle: "glass",   // glass | outline | minimal
+  searchShape: "pill",    // pill | rounded | square
+  searchHeight: 58,
+  searchWidth: 100,       // % of the page column
+  searchIcon: true,
+  searchBeam: false,
+  beamColors: "colorful",  // colorful | mono | ocean | sunset
+  beamStrength: 70,
+  beamSpeed: 5,
+  beamShow: "always",      // always | focus | hover
+  beamCount: "1",          // "1" | "2"
+  beamDir: "cw",           // cw | reverse
+  beamLength: 28,          // % of a lap
+  beamWidth: 1.5,          // px
+  beamGlow: 10,            // px of blur, 0 = no halo
+  beamC1: "#ff4d6d",       // custom colors: tail, middle, head
+  beamC2: "#ffbe0b",
+  beamC3: "#3a86ff",
   showShortcuts: true,
   showLabels: true,
+  shortcutAlign: "center", // start | center | end
 
   shortcuts: [
     { name: "YouTube", url: "https://www.youtube.com" },
@@ -107,8 +129,26 @@ function hexToRgb(h) {
   return `${(n >> 16) & 255} ${(n >> 8) & 255} ${n & 255}`;
 }
 
+// Lay a copy of the current background over the new one and fade it out.
+// Skipped while a slider or the color wheel is being dragged (changes < 400ms apart).
+let lastBgChange = 0;
+function crossfadeBackground(bg) {
+  const now = Date.now(), quiet = now - lastBgChange > 400;
+  lastBgChange = now;
+  if (!quiet || !("ready" in root.dataset) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (getComputedStyle(bg).display === "none") return;
+  const old = bg.cloneNode(false);
+  old.removeAttribute("id");
+  old.className = "bg-old" + (bg.classList.contains("animate") ? " animate" : "");
+  old.style.backgroundPosition = getComputedStyle(bg).backgroundPosition;
+  old.addEventListener("animationend", () => old.remove());
+  bg.after(old);
+}
+
 function applyBackground() {
   const bg = $("#bg");
+  crossfadeBackground(bg);
+  if (!["color", "gradient", "image"].includes(S.bgType)) S.bgType = "gradient";  // e.g. the old see-through mode
   root.dataset.bg = S.bgType;
   bg.classList.remove("animate");
   bg.style.backgroundImage = "";
@@ -149,6 +189,29 @@ let renderedLayout = null;
 function applyLayout() {
   root.dataset.layout = S.layout;
   root.dataset.labels = S.showLabels ? "on" : "off";
+  root.dataset.scAlign = S.shortcutAlign;
+  root.dataset.searchStyle = S.searchStyle;
+  root.dataset.searchShape = S.searchShape;
+  root.dataset.searchIcon = S.searchIcon ? "on" : "off";
+  root.dataset.beam = S.searchBeam ? "on" : "off";      // off also stops the animation
+  root.dataset.beamColors = S.beamColors;
+  root.style.setProperty("--beam-strength", S.beamStrength / 100);
+  root.style.setProperty("--beam-dur", (12 / S.beamSpeed).toFixed(2) + "s");
+  root.dataset.beamShow = S.beamShow;
+  root.dataset.beamDir = S.beamDir;
+  root.dataset.beamGlow = S.beamGlow > 0 ? "on" : "off";
+  const lap = 100 / Number(S.beamCount);            // each beam gets this share of the loop
+  root.style.setProperty("--beam-p", lap + "%");
+  root.style.setProperty("--beam-len", Math.min(S.beamLength, lap * .9) + "%");
+  root.style.setProperty("--beam-w", S.beamWidth + "px");
+  root.style.setProperty("--beam-glow", S.beamGlow + "px");
+  root.style.setProperty("--bc1", S.beamC1);
+  root.style.setProperty("--bc2", S.beamC2);
+  root.style.setProperty("--bc3", S.beamC3);
+  root.style.setProperty("--search-h", S.searchHeight + "px");
+  root.style.setProperty("--search-w", S.searchWidth + "%");
+  const engineName = [...$("#engine").options].find(o => o.value === S.engine)?.text ?? "the web";
+  $("#q").placeholder = S.searchPlaceholder.trim() || "Search with " + engineName;
   root.dataset.gear = S.gearAutoHide ? "hover" : "always";
   root.style.setProperty("--font", fontStack(S.font));
   root.style.setProperty("--clock-font", S.clockFont === "same" ? "var(--font)" : fontStack(S.clockFont));
@@ -157,7 +220,7 @@ function applyLayout() {
   root.style.setProperty("--scale", S.scale / 100);
   root.style.setProperty("--v-pos", S.vPos + "vh");
 
-  const visible = { clock: S.showClock, weather: S.showWeather, search: S.showSearch, shortcuts: S.showShortcuts };
+  const visible = { clock: S.showClock, greeting: !S.showClock && S.showGreeting, weather: S.showWeather, search: S.showSearch, shortcuts: S.showShortcuts };
   for (const [name, on] of Object.entries(visible)) {
     $(`[data-widget="${name}"]`).classList.toggle("hidden", S.zen || !on);
   }
@@ -187,7 +250,10 @@ function tick() {
   $("#date").textContent = now.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
   const h = now.getHours();
   const part = h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
-  $("#greeting").textContent = S.showGreeting ? part + (S.userName ? `, ${S.userName}` : "") : "";
+  const greeting = S.showGreeting ? part + (S.userName ? `, ${S.userName}` : "") : "";
+  // With the clock hidden, the greeting gets its own card instead
+  $("#greeting").textContent = S.showClock ? greeting : "";
+  $("#greeting-card").textContent = S.showClock ? "" : greeting;
 }
 setInterval(tick, 1000);
 
@@ -380,7 +446,9 @@ $("#search").addEventListener("submit", e => {
   const q = $("#q").value.trim();
   if (!q) return;
   const looksLikeUrl = /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(q) && !q.includes(" ");
-  location.href = /^https?:\/\//i.test(q) ? q : looksLikeUrl ? "https://" + q : S.engine + encodeURIComponent(q);
+  const url = /^https?:\/\//i.test(q) ? q : looksLikeUrl ? "https://" + q : S.engine + encodeURIComponent(q);
+  if (S.searchNewTab) { window.open(url, "_blank", "noopener"); $("#q").value = ""; }
+  else location.href = url;
 });
 
 /* ---------------- shortcuts ---------------- */
@@ -405,8 +473,9 @@ function renderShortcuts() {
   renderedLayout = S.layout;
   const wrap = $("#shortcuts");
   wrap.classList.toggle("glass", dock);        // dock = one glass bar, others = glass tiles
-  wrap.replaceChildren(...S.shortcuts.map(sc => {
+  wrap.replaceChildren(...S.shortcuts.map((sc, i) => {
     const a = document.createElement("a");
+    a.style.setProperty("--i", i);   // staggers the entrance animation
     a.className = dock ? "sc" : "sc glass";
     a.href = sc.url;
     a.title = sc.name;
@@ -576,6 +645,21 @@ const BINDINGS = [
   ["engine", "engine", applyLayout],
   ["show-shortcuts", "showShortcuts", applyLayout],
   ["show-labels", "showLabels", applyLayout],
+  ["search-placeholder", "searchPlaceholder", applyLayout],
+  ["search-newtab", "searchNewTab", () => {}],
+  ["search-focus", "searchFocus", () => {}],
+  ["search-height", "searchHeight", applyLayout],
+  ["search-width", "searchWidth", applyLayout],
+  ["search-icon", "searchIcon", applyLayout],
+  ["search-beam", "searchBeam", applyLayout],
+  ["beam-strength", "beamStrength", applyLayout],
+  ["beam-speed", "beamSpeed", applyLayout],
+  ["beam-length", "beamLength", applyLayout],
+  ["beam-width", "beamWidth", applyLayout],
+  ["beam-glow", "beamGlow", applyLayout],
+  ["beam-c1", "beamC1", applyLayout],
+  ["beam-c2", "beamC2", applyLayout],
+  ["beam-c3", "beamC3", applyLayout],
 ];
 
 for (const [id, key, fn] of BINDINGS) {
@@ -603,6 +687,13 @@ const SEGMENTS = [
   ["text-theme", "textTheme", applyGlass],
   ["layout-pick", "layout", applyLayout],
   ["wx-unit", "weatherUnit", () => queueWeather()],
+  ["sc-align", "shortcutAlign", applyLayout],
+  ["search-style", "searchStyle", applyLayout],
+  ["search-shape", "searchShape", applyLayout],
+  ["beam-colors", "beamColors", applyLayout],
+  ["beam-show", "beamShow", applyLayout],
+  ["beam-count", "beamCount", applyLayout],
+  ["beam-dir", "beamDir", applyLayout],
 ];
 for (const [id, key, fn] of SEGMENTS) {
   $$(`#${id} button`).forEach(b => b.addEventListener("click", () => {
@@ -614,12 +705,35 @@ function syncSegments() {
   for (const [id, key] of SEGMENTS) {
     $$(`#${id} button`).forEach(b => b.classList.toggle("active", b.dataset.v === S[key]));
   }
-  $$(".group[data-show]").forEach(g => g.hidden = g.dataset.show !== S.bgType);
-  $("#bg-blur-row").hidden = S.bgType === "transparent";
+  $$("[data-show]").forEach(g => g.hidden = g.dataset.show !== S.bgType);
   $("#custom-font-row").hidden = S.font !== "custom" && S.clockFont !== "custom";
   $("#vpos-row").hidden = S.layout === "corners";
   $("#wx-settings").hidden = !S.showWeather;
+  $("#beam-opts").hidden = !S.searchBeam;
+  $("#beam-custom").hidden = S.beamColors !== "custom";
   $("#wx-current").textContent = S.weatherLoc?.name ?? "not set";
+  refreshPills();
+}
+
+// Slide a pill under the active button of every visible segmented picker.
+// A picker that was hidden gets its pill placed without sliding.
+function refreshPills() {
+  for (const seg of $$(".seg")) {
+    let pill = seg.querySelector(":scope > .seg-pill");
+    if (!pill) {
+      pill = document.createElement("span");
+      pill.className = "seg-pill";
+      seg.prepend(pill);
+    }
+    const active = seg.querySelector(":scope > button.active");
+    if (!active || !seg.offsetParent) { delete pill.dataset.shown; continue; }
+    const instant = !pill.dataset.shown;
+    if (instant) pill.style.transition = "none";
+    pill.style.width = active.offsetWidth + "px";
+    pill.style.transform = "translateX(" + active.offsetLeft + "px)";
+    if (instant) { pill.offsetWidth; pill.style.transition = ""; }
+    pill.dataset.shown = "1";
+  }
 }
 
 function syncControls() {
@@ -630,7 +744,103 @@ function syncControls() {
   }
   syncSegments();
   renderThumbs();
+  syncColorButtons();
 }
+
+/* ---------------- color wheel ---------------- */
+// HSV: hue is the angle round the wheel, saturation the distance from the centre,
+// value (brightness) the slider. One picker is shared and moved under the active row.
+function hexToHsv(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+  const max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+  let h = 0;
+  if (d) {
+    h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h = (h * 60 + 360) % 360;
+  }
+  return { h, s: max ? d / max : 0, v: max };
+}
+function hsvToHex({ h, s, v }) {
+  const f = n => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
+  return "#" + [f(5), f(3), f(1)].map(x => Math.round(x * 255).toString(16).padStart(2, "0")).join("");
+}
+const isHex = v => /^#[0-9a-f]{6}$/i.test(v);
+
+const cp = { el: $("#cpick"), input: null, btn: null, hsv: { h: 0, s: 0, v: 1 } };
+const cpWheel = $(".cp-wheel", cp.el), cpVal = $(".cp-val", cp.el), cpHex = $(".cp-hex", cp.el);
+
+function cpRender() {
+  const { h, s, v } = cp.hsv, hex = hsvToHex(cp.hsv), r = cpWheel.clientWidth / 2;
+  const a = h * Math.PI / 180;
+  const knob = $(".cp-knob", cp.el);
+  knob.style.left = r + r * s * Math.sin(a) + "px";
+  knob.style.top = r - r * s * Math.cos(a) + "px";
+  knob.style.background = hex;
+  $(".cp-dim", cp.el).style.opacity = 1 - v;
+  cpVal.value = Math.round(v * 100);
+  cp.el.style.setProperty("--cp-track", `linear-gradient(to right, #000, ${hsvToHex({ h, s, v: 1 })})`);
+  $(".cp-prev", cp.el).style.background = hex;
+  if (document.activeElement !== cpHex) cpHex.value = hex;
+}
+function cpCommit() {
+  cp.input.value = hsvToHex(cp.hsv);
+  cp.input.dispatchEvent(new Event("input"));
+  syncColorButtons();
+}
+function cpLoad() {
+  if (isHex(cp.input.value)) cp.hsv = hexToHsv(cp.input.value);
+  cpRender();
+}
+
+function closePicker() {
+  cp.el.hidden = true;
+  cp.btn?.classList.remove("active");
+  cp.input = cp.btn = null;
+}
+function openPicker(btn) {
+  if (cp.btn === btn) return closePicker();
+  cp.btn?.classList.remove("active");
+  cp.btn = btn;
+  cp.input = document.getElementById(btn.dataset.for);
+  btn.classList.add("active");
+  btn.closest(".row").after(cp.el);
+  cp.el.hidden = false;
+  cpLoad();
+  cp.el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
+function syncColorButtons() {
+  $$(".color-btn").forEach(b => b.style.background = document.getElementById(b.dataset.for).value);
+  // something else (a preset, an import) changed the color being edited
+  if (cp.input && cp.input.value.toLowerCase() !== hsvToHex(cp.hsv)) cpLoad();
+}
+
+$$(".color-btn").forEach(b => b.addEventListener("click", () => openPicker(b)));
+
+function wheelPick(e) {
+  const rect = cpWheel.getBoundingClientRect(), r = rect.width / 2;
+  const dx = e.clientX - rect.left - r, dy = e.clientY - rect.top - r;
+  cp.hsv.h = (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360;
+  cp.hsv.s = Math.min(1, Math.hypot(dx, dy) / r);
+  if (cp.hsv.v < .05) cp.hsv.v = 1;   // picking a hue on a black wheel should show it
+  cpRender(); cpCommit();
+}
+cpWheel.addEventListener("pointerdown", e => { cpWheel.setPointerCapture(e.pointerId); wheelPick(e); });
+cpWheel.addEventListener("pointermove", e => { if (cpWheel.hasPointerCapture(e.pointerId)) wheelPick(e); });
+cpVal.addEventListener("input", () => { cp.hsv.v = cpVal.value / 100; cpRender(); cpCommit(); });
+cpHex.addEventListener("input", () => {
+  const v = cpHex.value.trim().replace(/^#?/, "#");
+  if (isHex(v)) { cp.hsv = hexToHsv(v.toLowerCase()); cpRender(); cpCommit(); }
+});
+cpHex.addEventListener("blur", cpRender);
+$(".cp-presets", cp.el).append(...["#ffffff", "#f2f2f7", "#8e8e93", "#1c1c1e", "#ff3b30", "#ff9500",
+  "#ffcc00", "#34c759", "#00c7be", "#007aff", "#5856d6", "#ff2d55"].map(c => {
+  const b = document.createElement("button");
+  b.type = "button"; b.style.background = c; b.title = c;
+  b.addEventListener("click", () => { cp.hsv = hexToHsv(c); cpRender(); cpCommit(); });
+  return b;
+}));
 
 // presets
 $("#color-swatches").append(...COLOR_PRESETS.map(c => {
@@ -649,6 +859,7 @@ $("#grad-swatches").append(...GRADIENT_PRESETS.map(([a, z]) => {
 /* ---------------- panel ---------------- */
 const panel = $("#settings");
 function togglePanel(open) {
+  if (!open) closePicker();
   panel.classList.toggle("open", open);
   panel.setAttribute("aria-hidden", String(!open));
   document.body.classList.toggle("panel-open", open);
@@ -661,8 +872,10 @@ document.addEventListener("mousedown", e => {
 });
 
 $$(".tabs button").forEach(b => b.addEventListener("click", () => {
+  closePicker();
   $$(".tabs button").forEach(x => x.classList.toggle("active", x === b));
   $$(".tab-body").forEach(t => t.hidden = t.dataset.tab !== b.dataset.tab);
+  refreshPills();
 }));
 
 /* ---------------- import / export / reset ---------------- */
@@ -702,4 +915,9 @@ api.storage.onChanged.addListener((changes, area) => {
   }
 });
 
-load().then(() => { applyAll(); $("#q").focus(); });
+load().then(() => {
+  applyAll();
+  // reveal the widgets with their entrance animation once everything is in place
+  requestAnimationFrame(() => { root.dataset.ready = ""; });
+  if (S.searchFocus) $("#q").focus();
+});

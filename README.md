@@ -1,72 +1,134 @@
 <div align="center">
 
-<img src="src/icons/icon.svg" width="96" alt="Frosted icon">
-
-# Frosted
+<img src="docs/banner.svg" width="100%" alt="Frosted: a liquid-glass new tab for Firefox">
 
 **A calm, liquid-glass new tab for Firefox that you can shape down to the last pixel.**
 
-[![Firefox 115+](https://img.shields.io/badge/Firefox-115%2B-FF7139?logo=firefoxbrowser&logoColor=white)](https://www.mozilla.org/firefox/)
-[![Manifest V3](https://img.shields.io/badge/Manifest-V3-6E56CF)](src/manifest.json)
-[![No tracking](https://img.shields.io/badge/tracking-none-2EA043)](#-privacy)
-[![Zero dependencies](https://img.shields.io/badge/runtime_deps-0-0A84FF)](package.json)
+[![Firefox 128+](https://img.shields.io/badge/Firefox-128%2B-5b8cff?style=flat-square&logo=firefoxbrowser&logoColor=white)](https://www.mozilla.org/firefox/)
+[![Manifest V3](https://img.shields.io/badge/Manifest-V3-8e7cf0?style=flat-square)](src/manifest.json)
+[![No tracking](https://img.shields.io/badge/tracking-none-c77de0?style=flat-square)](#-privacy)
+[![Zero dependencies](https://img.shields.io/badge/runtime_deps-0-ff7ac6?style=flat-square)](package.json)
 
-[Features](#-features) · [Install](#-install) · [See-through mode](#-see-through-mode) · [Development](#-development) · [Privacy](#-privacy) · [Contributing](#-contributing)
+[Examples](#-examples) · [Customise](#-customise) · [Install](#-install) · [Development](#-development) · [Privacy](#-privacy) · [Contributing](#-contributing)
 
 </div>
 
 ---
 
-Frosted replaces Firefox's new tab with a page where everything (clock, search bar, shortcuts, settings) floats on frosted, see-through glass inspired by Apple's Liquid Glass. Pick a background, tune the glass, and make it feel like *yours*.
+Frosted replaces Firefox's new tab with a page where the clock, weather, search bar and shortcuts float on frosted glass, inspired by Apple's Liquid Glass. Pick a background, tune the glass, and make it feel like *yours*.
 
 No accounts. No analytics. No servers. Just HTML, CSS and vanilla JavaScript.
 
-## ✨ Features
+## 🖼️ Examples
+
+Three setups made entirely from the settings panel.
+
+<table>
+<tr>
+<td colspan="2">
+<img src="docs/screenshots/wallpaper-dock-weather.jpg" alt="Frosted with a blue wallpaper, a clock with seconds, weather with a 3-day forecast, and shortcuts in a dock">
+<p align="center"><b>Wallpaper + dock</b><br><sub>Your own image · clock with seconds · weather with 3-day forecast · Dock layout</sub></p>
+</td>
+</tr>
+<tr>
+<td width="50%">
+<img src="docs/screenshots/pastel-gradient.jpg" alt="Frosted with a soft pink gradient, a centred clock card, a pill search bar and labelled shortcut tiles">
+<p align="center"><b>Pastel gradient</b><br><sub>Gradient background · Centered layout · labelled shortcuts</sub></p>
+</td>
+<td width="50%">
+<img src="docs/screenshots/greeting-beam.jpg" alt="Frosted with a purple background, a greeting instead of a clock, sharp glass corners and a coloured beam on the search bar">
+<p align="center"><b>Greeting + beam</b><br><sub>Purple background · clock off, greeting on its own · small corner radius · search beam</sub></p>
+</td>
+</tr>
+</table>
+
+## 🎛️ Customise
+
+Everything lives in one panel behind the ⚙️ button, laid out like a Firefox menu. Changes apply live and save automatically.
 
 <table>
 <tr>
 <td width="50%" valign="top">
 
-### 🎨 Backgrounds
-- **Solid colours** with a picker and handpicked presets
-- **Gradients** with custom angle that can slowly drift
-- **Your own images**: upload, drag in, or paste a link
-- **See-through**: your actual desktop behind the glass ([how](#-see-through-mode))
-- Background blur and darken controls
+### 🎨 Background
+- **Colour**: any shade from the colour wheel, or one of 12 presets
+- **Gradient**: two colours and an angle, with an optional slow drift; 12 presets
+- **Image**: upload, drag in, or paste a link. Your last 12 are kept, and big photos are scaled down so tabs open fast
+- **Blur** and **darken** the background
+- Backgrounds cross-fade when you switch
 
 </td>
 <td width="50%" valign="top">
 
-### 🧊 The glass
+### 🧊 Glass
 - **Frost**: how much the glass blurs what's behind it
-- **Transparency**: from crystal clear to milky
+- **Opacity**: from crystal clear to milky
 - **Saturation**: make colours behind the glass pop
 - **Shine**: the glossy highlight on every edge
-- **Corner radius** and **tint** to match your style
+- **Corner radius** and **tint**
+- **Light or dark text**
 
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
 
-### 🧩 Widgets
-- **Clock** with date, seconds and 12/24-hour options
-- **Weather** with current conditions and a 3-day forecast
-- A personal **greeting**, with your name if you like
-- **Search** with DuckDuckGo, Google, Bing, Brave, Startpage, Ecosia or Kagi
-- **Shortcuts** you can add, reorder and show with or without labels
-- **Focus mode** hides everything for a pure background
+### 📐 Layout
+- **Four arrangements**: Centered, Left, Corners and Dock
+- **11 font styles**, plus any font installed on your computer
+- Separate **clock font, size and weight**
+- **Widget size** and **vertical position**
+- Hide the settings button until you hover it
 
 </td>
 <td width="50%" valign="top">
 
-### ⚙️ Make it yours
-- **Four layouts**: Centered, Left, Corners and Dock
-- **11 font styles** plus any font installed on your computer
-- Separate clock font, size and weight
-- Widget size and vertical position
-- Auto-hiding settings button
-- **Export / import** your whole setup as JSON
+### 🧩 Widgets
+- **Clock** with date, seconds and 12/24-hour time
+- **Greeting** with your name. It gets its own card when the clock is off
+- **Weather**: search for a city or use your location, °C or °F, 3-day forecast
+- **Focus mode** hides everything but the background
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### 🔎 Search bar
+- **DuckDuckGo, Google, Bing, Brave, Startpage, Ecosia or Kagi**
+- **Style**: Glass, Outline or Minimal
+- **Shape**: Pill, Rounded or Square
+- **Height**, **width**, **placeholder** and **icon**
+- Open results in a new tab, focus on open
+
+</td>
+<td width="50%" valign="top">
+
+### ✨ Beam
+A glow that travels around the search bar's edge.
+- **Colours**: Colorful, Mono, Ocean, Sunset, or your own tail, middle and head colours
+- **Show** always, only while typing, or on hover
+- **One or two beams**, clockwise or reverse
+- **Speed**, **length**, **thickness**, **strength** and **glow**
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### 🔗 Shortcuts
+- Add, remove and **drag to reorder**
+- Show or hide **labels**
+- **Align** left, centre or right
+- Icons are fetched automatically
+
+</td>
+<td width="50%" valign="top">
+
+### ⚙️ And also
+- **Export / import** your whole setup as JSON, or reset it
+- Open tabs stay in sync when you change something
+- Smooth, eased animations that switch off if your system asks for reduced motion
 
 </td>
 </tr>
@@ -86,36 +148,6 @@ No accounts. No analytics. No servers. Just HTML, CSS and vanilla JavaScript.
 > [!NOTE]
 > Temporary add-ons are removed when Firefox restarts. For a permanent install, build and sign your own copy (see [Building a signed copy](#building-a-signed-copy)). Frosted needs Firefox 128 or newer.
 
-## 🪟 See-through mode
-
-Pick **Background → See-through** and Frosted makes the whole tab transparent, so the glass floats over whatever the window lets through. With Firefox's Mica backdrop on Windows 11, that's a frosted view of your desktop.
-
-A web page can't do this on its own, because Firefox paints an opaque layer behind every tab. You need to switch that off once:
-
-1. Open `about:config` and accept the warning.
-2. Set `browser.tabs.allow_transparent_browser` to `true`.
-3. Set `widget.windows.mica` to `true` (Windows 11) for the blurred desktop backdrop.
-4. Restart Firefox.
-
-**Still seeing a solid colour?** Some Firefox versions also need a small user stylesheet:
-
-1. In `about:config`, set `toolkit.legacyUserProfileCustomizations.stylesheets` to `true`.
-2. Open `about:profiles`, click **Open Folder** next to *Root Directory* of your profile, and create a `chrome` folder there.
-3. Inside it, create `userChrome.css` with:
-   ```css
-   :root {
-     --tabpanel-background-color: transparent !important;
-     background: transparent !important;
-   }
-   #browser, #tabbrowser-tabpanels, .browserContainer {
-     background: transparent !important;
-   }
-   ```
-4. Restart Firefox.
-
-> [!WARNING]
-> These are unofficial Firefox settings and they can change between versions. Firefox 148 shipped with a bug that broke transparency ([bug 2011219](https://bugzilla.mozilla.org/show_bug.cgi?id=2011219)); update Firefox if it doesn't work. Results on macOS and Linux depend on your system.
-
 ## 🛠️ Development
 
 You'll need [Node.js](https://nodejs.org). The only dev dependency is Mozilla's [`web-ext`](https://github.com/mozilla/web-ext).
@@ -133,9 +165,12 @@ npm run build      # package a .zip into web-ext-artifacts/
 src/
 ├── manifest.json    extension metadata and permissions
 ├── newtab.html      page layout and settings panel
-├── style.css        the liquid-glass look
-├── newtab.js        all the logic
+├── style.css        the liquid-glass look, the panel and all animations
+├── newtab.js        all the logic, including the colour wheel
 └── icons/icon.svg
+docs/
+├── banner.svg       the header image above
+└── screenshots/     the examples above
 ```
 
 ### Building a signed copy
@@ -150,7 +185,7 @@ Frosted collects **nothing**.
 
 - Settings and uploaded images live only in your browser via `browser.storage.local`.
 - Network requests: shortcut icons (from DuckDuckGo's icon service) and any image link you paste yourself.
-- **Weather is off by default.** If you turn it on, Firefox asks your permission first. Only the location you pick is sent to [Open-Meteo](https://open-meteo.com) (no account, no API key), and results are cached for 30 minutes.
+- **Weather is off by default.** Turning it on asks your permission first (Firefox 140 and newer). The city name you search for and the location you pick are sent to [Open-Meteo](https://open-meteo.com) (no account, no API key), and forecasts are cached for 30 minutes.
 - Permissions: `storage` and `unlimitedStorage` (so your background images fit), plus optional location sharing for weather.
 
 ## 🤝 Contributing

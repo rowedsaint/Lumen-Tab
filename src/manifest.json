@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Frosted – Glass New Tab",
   "version": "1.1.0",
-  "description": "A beautiful, fully customisable new tab for Firefox with a frosted liquid-glass look. Colours, gradients, photos or a see-through tab, plus clock, weather, search, shortcuts and four layouts.",
+  "description": "A beautiful, fully customisable new tab for Firefox with a frosted liquid-glass look. Colours, gradients or your own photos, plus a clock, weather, a customisable search bar, shortcuts and four layouts.",
   "icons": {
     "48": "icons/icon.svg",
     "96": "icons/icon.svg"
