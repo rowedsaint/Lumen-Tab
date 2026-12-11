@@ -125,6 +125,17 @@ A glow that travels around the search bar's edge.
 </td>
 <td width="50%" valign="top">
 
+### 🏷️ Browser tab
+- Your own **tab title**, with live `{time}`, `{date}` and `{greeting}`
+- **Letter styles** like 𝐁𝐨𝐥𝐝, 𝓢𝓬𝓻𝓲𝓹𝓽, 𝕲𝖔𝖙𝖍𝖎𝖈, Ⓑⓤⓑⓑⓛⓔⓢ and ꜱᴍᴀʟʟ ᴄᴀᴘꜱ
+- **Animations**: typewriter, scrolling or a blinking cursor
+- **Tab icon**: the default, any emoji, or your own image
+
+</td>
+</tr>
+<tr>
+<td colspan="2" valign="top">
+
 ### ⚙️ And also
 - **Export / import** your whole setup as JSON, or reset it
 - Open tabs stay in sync when you change something
@@ -184,7 +195,7 @@ docs/
 Frosted collects **nothing**.
 
 - Settings and uploaded images live only in your browser via `browser.storage.local`.
-- Network requests: shortcut icons (from DuckDuckGo's icon service) and any image link you paste yourself.
+- Network requests: shortcut icons (from DuckDuckGo's icon service) and any image link you paste yourself, for a background or a tab icon.
 - **Weather is off by default.** Turning it on asks your permission first (Firefox 140 and newer). The city name you search for and the location you pick are sent to [Open-Meteo](https://open-meteo.com) (no account, no API key), and forecasts are cached for 30 minutes.
 - Permissions: `storage` and `unlimitedStorage` (so your background images fit), plus optional location sharing for weather.
 

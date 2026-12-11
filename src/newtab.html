@@ -270,6 +270,56 @@
           </label>
         </div>
       </section>
+
+      <section class="sec">
+        <h3>Browser tab</h3>
+        <div class="card">
+          <div class="row">
+            <span class="lbl">Preview</span>
+            <span class="tab-preview" aria-hidden="true"><img id="tab-prev-icon" alt=""><span id="tab-prev-text"></span></span>
+          </div>
+          <label class="row">
+            <span class="lbl">Title<small>Try {time} or {greeting}</small></span>
+            <input type="text" id="tab-title" placeholder="New Tab">
+          </label>
+          <label class="row">
+            <span class="lbl">Letter style<small>Works in any tab bar</small></span>
+            <select id="tab-font"></select>
+          </label>
+          <label class="row">
+            <span class="lbl">Animation</span>
+            <select id="tab-anim">
+              <option value="none">None</option>
+              <option value="typewriter">Typewriter</option>
+              <option value="scroll">Scrolling</option>
+              <option value="cursor">Blinking cursor</option>
+            </select>
+          </label>
+          <label class="row" id="tab-speed-row">
+            <span class="lbl">Animation speed</span>
+            <span class="ctl"><input type="range" id="tab-speed" min="1" max="10"><output></output></span>
+          </label>
+          <div class="row">
+            <span class="lbl">Icon</span>
+            <div class="seg sm" id="tab-icon">
+              <button data-v="default">Default</button>
+              <button data-v="emoji">Emoji</button>
+              <button data-v="image">Image</button>
+            </div>
+          </div>
+          <label class="row" id="tab-emoji-row">
+            <span class="lbl">Emoji<small>Any emoji or character</small></span>
+            <input type="text" id="tab-emoji" maxlength="16">
+          </label>
+          <div class="block stack" id="tab-image-row">
+            <div class="url-row">
+              <input type="url" id="tab-icon-url" placeholder="Paste an image URL">
+              <button class="btn" id="tab-icon-apply">Use</button>
+            </div>
+            <label class="btn ghost wide">Upload an image<input type="file" id="tab-icon-file" accept="image/*" hidden></label>
+          </div>
+        </div>
+      </section>
     </div>
 
     <!-- WIDGETS -->
