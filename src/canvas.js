@@ -122,6 +122,11 @@ function layoutCanvasNow() {
     if (!drag && !sizing && placed.slice(reserved).some(q => badOverlap({ left: x, top: y, right: x + w, bottom: y + h }, q))) {
       [x, y] = freeSpot(w, h, placed, { x: x + w / 2, y: y + h / 2 }, GAP * 2 + 6);
     }
+    // keep clear of the ⚙️ button: step up out of its way (or left, if there's no room above)
+    for (const q of placed.slice(0, reserved)) {
+      if (!(x < q.right && q.left < x + w && y < q.bottom && q.top < y + h)) continue;
+      if (q.top - h >= CANVAS_MARGIN / 2) y = Math.min(y, q.top - h); else x = Math.min(x, q.left - w);
+    }
     el.style.left = (x - r.left) / k + "px";
     el.style.top = (y - r.top) / k + "px";
     placed.push({ left: x, top: y, right: x + w, bottom: y + h });
