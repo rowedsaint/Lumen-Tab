@@ -1,0 +1,14 @@
+{
+  "name": "frosted-new-tab",
+  "version": "1.0.0",
+  "description": "A fully customisable liquid-glass new tab for Firefox.",
+  "private": true,
+  "scripts": {
+    "start": "web-ext run --source-dir src",
+    "lint": "web-ext lint --source-dir src",
+    "build": "web-ext build --source-dir src --overwrite-dest"
+  },
+  "devDependencies": {
+    "web-ext": "^8.0.0"
+  }
+}

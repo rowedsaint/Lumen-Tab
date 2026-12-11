@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>New Tab</title>
+  <link rel="icon" href="icons/icon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="bg"></div>
+  <div id="bg-dim"></div>
+
+  <main id="stage">
+    <section id="clock-card" class="glass widget" data-widget="clock">
+      <div id="time">--:--</div>
+      <div id="date"></div>
+      <div id="greeting"></div>
+    </section>
+
+    <form id="search" class="glass widget" data-widget="search" autocomplete="off">
+      <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="text" placeholder="Search the web" aria-label="Search">
+    </form>
+
+    <section id="shortcuts" class="widget" data-widget="shortcuts"></section>
+  </main>
+
+  <button id="open-settings" class="glass round" title="Customise" aria-label="Customise">
+    <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+  </button>
+
+  <!-- Settings panel -->
+  <aside id="settings" class="glass panel" aria-hidden="true">
+    <header>
+      <h2>Customise</h2>
+      <button id="close-settings" class="icon-btn" aria-label="Close">✕</button>
+    </header>
+
+    <nav class="tabs">
+      <button data-tab="background" class="active">Background</button>
+      <button data-tab="glass">Glass</button>
+      <button data-tab="layout">Layout</button>
+      <button data-tab="shortcuts">Shortcuts</button>
+    </nav>
+
+    <div class="tab-body" data-tab="background">
+      <div class="seg" id="bg-type">
+        <button data-v="color">Color</button>
+        <button data-v="gradient">Gradient</button>
+        <button data-v="image">Image</button>
+      </div>
+
+      <div class="group" data-show="color">
+        <label class="row">Color <input type="color" id="bg-color"></label>
+        <div class="swatches" id="color-swatches"></div>
+      </div>
+
+      <div class="group" data-show="gradient">
+        <label class="row">From <input type="color" id="grad-a"></label>
+        <label class="row">To <input type="color" id="grad-b"></label>
+        <label class="row">Angle <input type="range" id="grad-angle" min="0" max="360"><output></output></label>
+        <label class="row"><span>Animate</span><input type="checkbox" id="grad-animate" class="switch"></label>
+        <div class="swatches" id="grad-swatches"></div>
+      </div>
+
+      <div class="group" data-show="image">
+        <div class="dropzone" id="dropzone">
+          <p>Drop an image here or</p>
+          <label class="btn">Choose file<input type="file" id="img-file" accept="image/*" hidden></label>
+        </div>
+        <div class="url-row">
+          <input type="url" id="img-url" placeholder="…or paste an image URL">
+          <button class="btn" id="img-url-apply">Use</button>
+        </div>
+        <div class="thumbs" id="img-history"></div>
+      </div>
+
+      <label class="row">Background blur <input type="range" id="bg-blur" min="0" max="40"><output></output></label>
+      <label class="row">Darken <input type="range" id="bg-dim-amt" min="0" max="80"><output></output></label>
+    </div>
+
+    <div class="tab-body" data-tab="glass" hidden>
+      <label class="row">Frost (blur) <input type="range" id="glass-blur" min="0" max="60"><output></output></label>
+      <label class="row">Transparency <input type="range" id="glass-alpha" min="0" max="60"><output></output></label>
+      <label class="row">Saturation <input type="range" id="glass-sat" min="100" max="300"><output></output></label>
+      <label class="row">Shine <input type="range" id="glass-shine" min="0" max="100"><output></output></label>
+      <label class="row">Corner radius <input type="range" id="glass-radius" min="4" max="40"><output></output></label>
+      <label class="row">Tint <input type="color" id="glass-tint"></label>
+      <div class="seg" id="text-theme">
+        <button data-v="light">Light text</button>
+        <button data-v="dark">Dark text</button>
+      </div>
+    </div>
+
+    <div class="tab-body" data-tab="layout" hidden>
+      <label class="row"><span>Clock</span><input type="checkbox" id="show-clock" class="switch"></label>
+      <label class="row"><span>Seconds</span><input type="checkbox" id="clock-seconds" class="switch"></label>
+      <label class="row"><span>24-hour</span><input type="checkbox" id="clock-24" class="switch"></label>
+      <label class="row"><span>Greeting</span><input type="checkbox" id="show-greeting" class="switch"></label>
+      <label class="row">Your name <input type="text" id="user-name" placeholder="optional"></label>
+      <label class="row"><span>Search bar</span><input type="checkbox" id="show-search" class="switch"></label>
+      <label class="row">Search engine
+        <select id="engine">
+          <option value="https://duckduckgo.com/?q=">DuckDuckGo</option>
+          <option value="https://www.google.com/search?q=">Google</option>
+          <option value="https://www.bing.com/search?q=">Bing</option>
+          <option value="https://www.startpage.com/do/search?q=">Startpage</option>
+          <option value="https://www.ecosia.org/search?q=">Ecosia</option>
+        </select>
+      </label>
+      <label class="row"><span>Shortcuts</span><input type="checkbox" id="show-shortcuts" class="switch"></label>
+      <label class="row">Font
+        <select id="font">
+          <option value="system">System</option>
+          <option value="rounded">Rounded</option>
+          <option value="serif">Serif</option>
+          <option value="mono">Mono</option>
+        </select>
+      </label>
+      <label class="row">Size <input type="range" id="scale" min="70" max="140"><output></output></label>
+      <label class="row">Vertical position <input type="range" id="v-pos" min="10" max="60"><output></output></label>
+    </div>
+
+    <div class="tab-body" data-tab="shortcuts" hidden>
+      <ul id="sc-list"></ul>
+      <form id="sc-add" class="sc-form">
+        <input id="sc-name" placeholder="Name" required>
+        <input id="sc-url" placeholder="https://…" required>
+        <button class="btn">Add</button>
+      </form>
+    </div>
+
+    <footer>
+      <button class="btn ghost" id="export">Export</button>
+      <label class="btn ghost">Import<input type="file" id="import" accept="application/json" hidden></label>
+      <button class="btn ghost danger" id="reset">Reset</button>
+    </footer>
+  </aside>
+
+  <script src="newtab.js"></script>
+</body>
+</html>
