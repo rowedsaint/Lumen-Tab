@@ -10,11 +10,13 @@
 <body>
   <div id="bg"></div>
   <div id="bg-dim"></div>
+  <canvas id="viz-page" aria-hidden="true"></canvas>
 
   <main id="stage">
     <section id="greeting-card" class="glass widget hidden" data-widget="greeting"></section>
 
     <section id="clock-card" class="glass widget" data-widget="clock">
+      <svg id="dial" viewBox="0 0 200 200" aria-hidden="true"></svg>
       <div id="time">--:--</div>
       <div id="date"></div>
       <div id="greeting"></div>
@@ -32,6 +34,51 @@
       <div id="wx-forecast"></div>
     </section>
 
+    <section id="calendar" class="glass widget hidden" data-widget="calendar" aria-label="Calendar">
+      <header class="cal-head">
+        <button type="button" id="cal-prev" aria-label="Previous month">‹</button>
+        <button type="button" id="cal-title" class="cal-title"></button>
+        <button type="button" id="cal-next" aria-label="Next month">›</button>
+      </header>
+      <div class="cal-grid" id="cal-grid"></div>
+    </section>
+
+    <section id="worldclock" class="glass widget hidden" data-widget="worldclock" aria-label="World clocks">
+      <ul id="wc-list"></ul>
+    </section>
+
+    <section id="timer" class="glass widget hidden" data-widget="timer" aria-label="Timer">
+      <div class="tm-label" id="tm-label"></div>
+      <div class="tm-time" id="tm-time"></div>
+      <div class="tm-sub" id="tm-sub"></div>
+      <div class="tm-bar"><i id="tm-fill"></i></div>
+      <div class="tm-foot">
+        <div class="tm-dots" id="tm-dots"></div>
+        <div class="tm-ctl">
+          <button type="button" id="tm-reset" aria-label="Reset"><svg class="ico" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>
+          <button type="button" id="tm-toggle" class="pl-play" aria-label="Start">
+            <svg class="ico" viewBox="0 0 24 24">
+              <path class="fill i-play" d="M8 5.8v12.4a1 1 0 0 0 1.5.9l9.6-6.2a1 1 0 0 0 0-1.7L9.5 4.9A1 1 0 0 0 8 5.8z"/>
+              <g class="i-pause"><rect class="fill" x="6.5" y="5" width="4" height="14" rx="1.3"/><rect class="fill" x="13.5" y="5" width="4" height="14" rx="1.3"/></g>
+            </svg>
+          </button>
+          <button type="button" id="tm-skip" aria-label="Skip to the next phase"><svg class="ico" viewBox="0 0 24 24"><path d="M17.5 5.5v13"/><path class="fill" d="M5.5 6.2v11.6a.8.8 0 0 0 1.2.7l8.6-5.8a.8.8 0 0 0 0-1.4L6.7 5.5a.8.8 0 0 0-1.2.7z"/></svg></button>
+        </div>
+      </div>
+    </section>
+
+    <section id="recent" class="glass widget hidden" data-widget="recent" aria-label="Recently closed tabs">
+      <h4>Recently closed</h4>
+      <ul id="recent-list"></ul>
+    </section>
+    <section id="bookmarks" class="glass widget hidden" data-widget="bookmarks" aria-label="Bookmarks">
+      <div class="bm-head">
+        <button type="button" id="bm-back" class="bm-back" aria-label="Back" hidden>‹</button>
+        <h4 id="bm-title">Bookmarks</h4>
+      </div>
+      <ul id="bm-list"></ul>
+    </section>
+
     <div id="search-wrap" class="widget" data-widget="search">
     <form id="search" class="glass" autocomplete="off">
       <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -39,10 +86,77 @@
       <span class="beam glow" aria-hidden="true"><i></i></span>
       <span class="beam" aria-hidden="true"><i></i></span>
     </form>
+    <ul id="suggest" class="glass" role="listbox" hidden></ul>
+    </div>
+
+    <div id="player-wrap" class="widget hidden" data-widget="player">
+      <div class="pl-box">
+        <div class="pl-glow" aria-hidden="true"></div>
+        <section id="player" class="glass" aria-label="Media player">
+          <div class="pl-ambient" aria-hidden="true"><i></i></div>
+          <canvas class="pl-viz" aria-hidden="true"></canvas>
+          <div class="pl-art"><img id="pl-art-img" alt=""></div>
+          <div class="pl-info">
+            <button type="button" class="pl-source" id="pl-source"></button>
+            <div class="pl-title" id="pl-title"></div>
+            <div class="pl-artist" id="pl-artist"></div>
+            <div class="pl-lyric" id="pl-lyric" aria-live="off"></div>
+            <div class="pl-progress" id="pl-progress">
+              <span id="pl-pos">0:00</span>
+              <div class="pl-bar"><i id="pl-fill"></i></div>
+              <span id="pl-dur">0:00</span>
+            </div>
+          </div>
+          <div class="pl-controls">
+            <button type="button" id="pl-prev" aria-label="Previous">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M6.5 5.5v13"/><path class="fill" d="M18.5 6.2v11.6a.8.8 0 0 1-1.2.7l-8.6-5.8a.8.8 0 0 1 0-1.4l8.6-5.8a.8.8 0 0 1 1.2.7z"/></svg>
+            </button>
+            <button type="button" id="pl-toggle" class="pl-play" aria-label="Play">
+              <svg class="ico" viewBox="0 0 24 24">
+                <path class="fill i-play" d="M8 5.8v12.4a1 1 0 0 0 1.5.9l9.6-6.2a1 1 0 0 0 0-1.7L9.5 4.9A1 1 0 0 0 8 5.8z"/>
+                <g class="i-pause"><rect class="fill" x="6.5" y="5" width="4" height="14" rx="1.3"/><rect class="fill" x="13.5" y="5" width="4" height="14" rx="1.3"/></g>
+              </svg>
+            </button>
+            <button type="button" id="pl-next" aria-label="Next">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M17.5 5.5v13"/><path class="fill" d="M5.5 6.2v11.6a.8.8 0 0 0 1.2.7l8.6-5.8a.8.8 0 0 0 0-1.4L6.7 5.5a.8.8 0 0 0-1.2.7z"/></svg>
+            </button>
+          </div>
+          <span class="beam glow" aria-hidden="true"><i></i></span>
+          <span class="beam" aria-hidden="true"><i></i></span>
+        </section>
+      </div>
     </div>
 
     <section id="shortcuts" class="widget" data-widget="shortcuts"></section>
   </main>
+
+  <div id="folder-pop" class="glass" hidden>
+    <div class="fp-title" id="folder-title"></div>
+    <div class="fp-grid" id="folder-grid"></div>
+  </div>
+
+  <div id="toast" role="status" hidden><span id="toast-text"></span><button type="button" id="toast-action"></button></div>
+
+  <div id="keys-help" hidden>
+    <div class="keys-card" role="dialog" aria-label="Keyboard shortcuts">
+      <h3>Keyboard shortcuts</h3>
+      <ul id="keys-list"></ul>
+      <p class="muted small">They work when you're not typing in a box. Turn them off in Customise → Layout.</p>
+    </div>
+  </div>
+
+  <div id="arrange-bar" role="toolbar" aria-label="Arrange widgets" hidden>
+    <button type="button" class="btn add" id="arrange-add" aria-expanded="false" aria-controls="gallery" title="Add widgets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Widgets</button>
+    <span>Drag to move, the corner to resize <span class="muted">· any way · Shift keeps the shape</span></span>
+    <button type="button" class="btn ghost" id="arrange-reset">Reset positions</button>
+    <button type="button" class="btn primary" id="arrange-done">Done</button>
+  </div>
+  <div id="gallery" role="dialog" aria-label="Add widgets" hidden>
+    <div class="gal-head"><b>Widgets</b><span>Click to add, or drag one onto the page</span></div>
+    <div class="gal-grid"></div>
+  </div>
+  <div class="guide v" id="guide-v" aria-hidden="true"></div>
+  <div class="guide h" id="guide-h" aria-hidden="true"></div>
 
   <button id="open-settings" class="glass round" title="Customise" aria-label="Customise">
     <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
@@ -58,14 +172,52 @@
       <button id="close-settings" class="icon-btn" aria-label="Close">✕</button>
     </header>
 
-    <nav class="seg tabs">
-      <button data-tab="background" class="active">Background</button>
-      <button data-tab="glass">Glass</button>
-      <button data-tab="layout">Layout</button>
-      <button data-tab="widgets">Widgets</button>
-      <button data-tab="shortcuts">Shortcuts</button>
+    <div class="set-search">
+      <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <div class="set-field">
+        <span class="set-ghost" id="set-ghost" aria-hidden="true"></span>
+        <input id="set-q" type="search" placeholder="Search settings" autocomplete="off" spellcheck="false"
+               role="combobox" aria-expanded="false" aria-controls="set-results" aria-autocomplete="both">
+      </div>
+      <kbd>/</kbd>
+      <ul id="set-results" role="listbox" hidden></ul>
+    </div>
+    <nav class="seg tabs" aria-label="Settings sections">
+      <button data-tab="themes"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.7 1.5-1.5 0-.9-.6-1.2-.6-2 0-.8.7-1.5 1.5-1.5H17a4 4 0 0 0 4-4c0-5-4-9-9-9Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></svg><span>Themes</span></button>
+      <button data-tab="background" class="active"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg><span>Background</span></button>
+      <button data-tab="glass"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z"/></svg><span>Style</span></button>
+      <button data-tab="layout"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg><span>Layout</span></button>
+      <button data-tab="time"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Time</span></button>
+      <button data-tab="widgets"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.5 14v7M14 17.5h7"/></svg><span>Widgets</span></button>
+      <button data-tab="search"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span></button>
+      <button data-tab="media"><svg class="ico" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Media</span></button>
+      <button data-tab="shortcuts"><svg class="ico" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>Shortcuts</span></button>
+      <button data-tab="keys"><svg class="ico" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg><span>Keys</span></button>
+      <button data-tab="general"><svg class="ico" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>General</span></button>
     </nav>
     <div class="sep"></div>
+
+    <!-- THEMES -->
+    <div class="tab-body" data-tab="themes" hidden>
+      <section class="sec">
+        <h3>Presets</h3>
+        <div class="preset-grid" id="preset-grid"></div>
+        <p class="muted small hint">A preset changes the look: background, glass and fonts. Your widgets, layout and shortcuts stay.</p>
+      </section>
+
+      <section class="sec">
+        <h3>Your profiles</h3>
+        <div class="card">
+          <ul id="profile-list"></ul>
+          <p class="muted small" id="profile-empty">Save your whole setup to switch back to it any time, like “Work” and “Night”.</p>
+        </div>
+        <form id="profile-add" class="card sc-form">
+          <input id="profile-name" placeholder="Profile name" maxlength="40" required>
+          <button class="btn">Save current</button>
+        </form>
+        <p class="muted small hint">A profile keeps everything: the look, layout, widgets and shortcuts. Saving with an existing name updates it.</p>
+      </section>
+    </div>
 
     <!-- BACKGROUND -->
     <div class="tab-body" data-tab="background">
@@ -75,6 +227,8 @@
           <button data-v="color">Color</button>
           <button data-v="gradient">Gradient</button>
           <button data-v="image">Image</button>
+          <button data-v="video">Video</button>
+          <button data-v="live">Live</button>
         </div>
       </section>
 
@@ -121,6 +275,7 @@
           <div class="block">
             <div class="dropzone" id="dropzone">
               <p>Drop an image here or</p>
+              <p class="muted small">GIFs and animated WebP, PNG or AVIF keep moving</p>
               <label class="btn">Choose file<input type="file" id="img-file" accept="image/*" hidden></label>
             </div>
           </div>
@@ -132,6 +287,63 @@
           </div>
           <div class="block"><div class="thumbs" id="img-history"></div></div>
         </div>
+      </section>
+
+      <section class="sec" data-show="video">
+        <h3>Video</h3>
+        <div class="card">
+          <div class="block">
+            <div class="dropzone" id="vid-drop">
+              <p>Drop a video here or</p>
+              <label class="btn">Choose file<input type="file" id="vid-file" accept="video/mp4,video/webm,video/ogg,video/quicktime" hidden></label>
+            </div>
+          </div>
+          <div class="block">
+            <div class="url-row">
+              <input type="url" id="vid-url" placeholder="…or paste a link to an .mp4 or .webm">
+              <button class="btn" id="vid-url-apply">Use</button>
+            </div>
+          </div>
+          <div class="block"><div class="thumbs" id="vid-history"></div></div>
+          <label class="row">
+            <span class="lbl">Speed<small>Slow it down for a calmer loop</small></span>
+            <span class="ctl"><input type="range" id="video-speed" min="25" max="200" step="5" data-unit="%"><output></output></span>
+          </label>
+        </div>
+        <p class="muted small hint">Videos play muted on a loop and pause while the tab is in the background. Files you drop in stay on your computer.</p>
+      </section>
+
+      <section class="sec" data-show="live">
+        <h3>Live scene</h3>
+        <div class="seg" id="live-scene">
+          <button data-v="aurora">Aurora</button>
+          <button data-v="blobs">Blobs</button>
+          <button data-v="waves">Waves</button>
+          <button data-v="stars">Stars</button>
+          <button data-v="bokeh">Bokeh</button>
+        </div>
+        <div class="card">
+          <div class="block"><div class="swatches" id="live-swatches"></div></div>
+          <div class="row">
+            <span class="lbl">Background</span>
+            <button type="button" class="color-btn" data-for="live-base" aria-label="Pick scene background color"></button>
+            <input type="hidden" id="live-base">
+          </div>
+          <div class="row">
+            <span class="lbl">Colors</span>
+            <span class="color-trio">
+              <button type="button" class="color-btn" data-for="live-a" aria-label="Pick first scene color"></button>
+              <button type="button" class="color-btn" data-for="live-b" aria-label="Pick second scene color"></button>
+              <button type="button" class="color-btn" data-for="live-c" aria-label="Pick third scene color"></button>
+            </span>
+            <input type="hidden" id="live-a"><input type="hidden" id="live-b"><input type="hidden" id="live-c">
+          </div>
+          <label class="row">
+            <span class="lbl">Speed</span>
+            <span class="ctl"><input type="range" id="live-speed" min="10" max="300" step="10" data-unit="%"><output></output></span>
+          </label>
+        </div>
+        <p class="muted small hint">Drawn by Frosted itself, so there is nothing to download. It rests while the tab is in the background.</p>
       </section>
 
       <section class="sec" id="bg-effects">
@@ -147,11 +359,58 @@
           </label>
         </div>
       </section>
+
+      <section class="sec" id="sched-sec">
+        <h3>Day &amp; night</h3>
+        <div class="card">
+          <label class="row"><span class="lbl">Switch by time of day<small>A day look and a night look: background and text color</small></span><input type="checkbox" id="sched-on" class="switch"></label>
+          <div id="sched-opts" class="card-group">
+            <label class="row"><span class="lbl">Day starts</span><input type="time" id="sched-day" required></label>
+            <label class="row"><span class="lbl">Night starts</span><input type="time" id="sched-night" required></label>
+            <div class="row">
+              <span class="lbl">Editing<small>What you change now is saved to this look</small></span>
+              <div class="seg sm" id="sched-edit">
+                <button data-v="auto">Now</button>
+                <button data-v="day">Day</button>
+                <button data-v="night">Night</button>
+              </div>
+            </div>
+            <div class="block sched-looks">
+              <button type="button" class="sched-look" data-look="day"><span>☀ Day</span></button>
+              <button type="button" class="sched-look" data-look="night"><span>☾ Night</span></button>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
 
-    <!-- GLASS -->
+    <!-- STYLE -->
     <div class="tab-body" data-tab="glass" hidden>
       <section class="sec">
+        <h3>Surface</h3>
+        <div class="seg" id="surface">
+          <button data-v="glass">Liquid glass</button>
+          <button data-v="frosted">Frosted</button>
+          <button data-v="solid">Solid</button>
+          <button data-v="outline">Outline</button>
+          <button data-v="none">None</button>
+        </div>
+        <p class="muted small hint" id="surface-hint"></p>
+      </section>
+
+      <section class="sec">
+        <h3>Per widget</h3>
+        <div class="card">
+          <label class="row"><span class="lbl">Clock &amp; greeting</span><select id="surf-clock" class="surf-pick"></select></label>
+          <label class="row"><span class="lbl">Weather</span><select id="surf-weather" class="surf-pick"></select></label>
+          <label class="row"><span class="lbl">Search bar</span><select id="surf-search" class="surf-pick"></select></label>
+          <label class="row"><span class="lbl">Media player</span><select id="surf-player" class="surf-pick"></select></label>
+          <label class="row"><span class="lbl">Shortcuts<small>Tiles, or the dock</small></span><select id="surf-shortcuts" class="surf-pick"></select></label>
+        </div>
+        <p class="muted small hint">Pick None to take a widget out of its container.</p>
+      </section>
+
+      <section class="sec" id="glass-sec">
         <h3>Glass</h3>
         <div class="card">
           <label class="row">
@@ -166,9 +425,38 @@
             <span class="lbl">Saturation<small>Makes colors behind pop</small></span>
             <span class="ctl"><input type="range" id="glass-sat" min="100" max="300"><output></output></span>
           </label>
-          <label class="row">
+          <label class="row" id="shine-row">
             <span class="lbl">Shine<small>Glossy highlight on edges</small></span>
             <span class="ctl"><input type="range" id="glass-shine" min="0" max="100"><output></output></span>
+          </label>
+        </div>
+      </section>
+
+      <section class="sec" id="solid-sec">
+        <h3>Fill</h3>
+        <div class="card">
+          <label class="row">
+            <span class="lbl">Fill opacity<small>See-through to fully solid</small></span>
+            <span class="ctl"><input type="range" id="surface-alpha" min="5" max="100"><output></output></span>
+          </label>
+        </div>
+      </section>
+
+      <section class="sec" id="edge-sec">
+        <h3>Border</h3>
+        <div class="card">
+          <label class="row">
+            <span class="lbl">Width<small>0 for no border</small></span>
+            <span class="ctl"><input type="range" id="edge-width" min="0" max="4" step="0.5"><output></output></span>
+          </label>
+          <div class="row">
+            <span class="lbl">Color</span>
+            <button type="button" class="color-btn" data-for="edge-color" aria-label="Pick border color"></button>
+            <input type="hidden" id="edge-color">
+          </div>
+          <label class="row">
+            <span class="lbl">Opacity</span>
+            <span class="ctl"><input type="range" id="edge-alpha" min="5" max="100"><output></output></span>
           </label>
         </div>
       </section>
@@ -178,13 +466,40 @@
         <div class="card">
           <label class="row">
             <span class="lbl">Corner radius</span>
-            <span class="ctl"><input type="range" id="glass-radius" min="4" max="40"><output></output></span>
+            <span class="ctl"><input type="range" id="glass-radius" min="0" max="40"><output></output></span>
           </label>
+          <label class="row"><span class="lbl">Separate per widget<small>Its own corner radius for each</small></span><input type="checkbox" id="radius-split" class="switch"></label>
+          <div id="radius-opts" class="card-group">
+            <label class="row">
+              <span class="lbl">Clock &amp; greeting</span>
+              <span class="ctl"><input type="range" id="radius-clock" min="0" max="60"><output></output></span>
+            </label>
+            <label class="row">
+              <span class="lbl">Weather</span>
+              <span class="ctl"><input type="range" id="radius-weather" min="0" max="60"><output></output></span>
+            </label>
+            <label class="row">
+              <span class="lbl">Search bar<small>Overrides its Shape</small></span>
+              <span class="ctl"><input type="range" id="radius-search" min="0" max="40"><output></output></span>
+            </label>
+            <label class="row">
+              <span class="lbl">Media player</span>
+              <span class="ctl"><input type="range" id="radius-player" min="0" max="60"><output></output></span>
+            </label>
+            <label class="row">
+              <span class="lbl">Shortcuts<small>Tiles, or the dock</small></span>
+              <span class="ctl"><input type="range" id="radius-shortcuts" min="0" max="40"><output></output></span>
+            </label>
+          </div>
           <div class="row">
-            <span class="lbl">Tint<small>Color mixed into the glass</small></span>
+            <span class="lbl">Tint<small>Color of the glass or fill</small></span>
             <button type="button" class="color-btn" data-for="glass-tint" aria-label="Pick glass tint"></button>
             <input type="hidden" id="glass-tint">
           </div>
+          <label class="row">
+            <span class="lbl">Shadow<small>Depth under each widget</small></span>
+            <span class="ctl"><input type="range" id="shadow" min="0" max="100"><output></output></span>
+          </label>
         </div>
       </section>
 
@@ -193,31 +508,6 @@
         <div class="seg" id="text-theme">
           <button data-v="light">Light text</button>
           <button data-v="dark">Dark text</button>
-        </div>
-      </section>
-    </div>
-
-    <!-- LAYOUT -->
-    <div class="tab-body" data-tab="layout" hidden>
-      <section class="sec">
-        <h3>Arrangement</h3>
-        <div class="layouts" id="layout-pick">
-          <button data-v="center" title="Everything stacked in the middle">
-            <svg viewBox="0 0 48 32"><rect x="17" y="5" width="14" height="6" rx="2"/><rect x="11" y="14" width="26" height="4" rx="2"/><rect x="11" y="21" width="5" height="5" rx="1.5"/><rect x="18" y="21" width="5" height="5" rx="1.5"/><rect x="25" y="21" width="5" height="5" rx="1.5"/><rect x="32" y="21" width="5" height="5" rx="1.5"/></svg>
-            Centered
-          </button>
-          <button data-v="left" title="Everything aligned on the left">
-            <svg viewBox="0 0 48 32"><rect x="5" y="5" width="14" height="6" rx="2"/><rect x="5" y="14" width="24" height="4" rx="2"/><rect x="5" y="21" width="5" height="5" rx="1.5"/><rect x="12" y="21" width="5" height="5" rx="1.5"/><rect x="19" y="21" width="5" height="5" rx="1.5"/></svg>
-            Left
-          </button>
-          <button data-v="corners" title="Clock and weather in the corners, search in the middle">
-            <svg viewBox="0 0 48 32"><rect x="3" y="3" width="11" height="5" rx="2"/><rect x="34" y="3" width="11" height="5" rx="2"/><rect x="12" y="14" width="24" height="4" rx="2"/><rect x="14" y="25" width="20" height="4" rx="2"/></svg>
-            Corners
-          </button>
-          <button data-v="dock" title="Shortcuts in a dock along the bottom">
-            <svg viewBox="0 0 48 32"><rect x="17" y="5" width="14" height="6" rx="2"/><rect x="11" y="14" width="26" height="4" rx="2"/><rect x="14" y="24" width="20" height="5" rx="2.5"/></svg>
-            Dock
-          </button>
         </div>
       </section>
 
@@ -246,6 +536,114 @@
           </label>
         </div>
       </section>
+    </div>
+
+    <!-- LAYOUT -->
+    <div class="tab-body" data-tab="layout" hidden>
+      <section class="sec">
+        <h3>Arrangement</h3>
+        <div class="layouts" id="layout-pick">
+          <button data-v="center" title="Everything stacked in the middle">
+            <svg viewBox="0 0 48 32"><rect x="17" y="5" width="14" height="6" rx="2"/><rect x="11" y="14" width="26" height="4" rx="2"/><rect x="11" y="21" width="5" height="5" rx="1.5"/><rect x="18" y="21" width="5" height="5" rx="1.5"/><rect x="25" y="21" width="5" height="5" rx="1.5"/><rect x="32" y="21" width="5" height="5" rx="1.5"/></svg>
+            Centered
+          </button>
+          <button data-v="left" title="Everything aligned on the left">
+            <svg viewBox="0 0 48 32"><rect x="5" y="5" width="14" height="6" rx="2"/><rect x="5" y="14" width="24" height="4" rx="2"/><rect x="5" y="21" width="5" height="5" rx="1.5"/><rect x="12" y="21" width="5" height="5" rx="1.5"/><rect x="19" y="21" width="5" height="5" rx="1.5"/></svg>
+            Left
+          </button>
+          <button data-v="right" title="Everything aligned on the right">
+            <svg viewBox="0 0 48 32"><rect x="29" y="5" width="14" height="6" rx="2"/><rect x="19" y="14" width="24" height="4" rx="2"/><rect x="24" y="21" width="5" height="5" rx="1.5"/><rect x="31" y="21" width="5" height="5" rx="1.5"/><rect x="38" y="21" width="5" height="5" rx="1.5"/></svg>
+            Right
+          </button>
+          <button data-v="corners" title="Clock and weather in the corners, search in the middle">
+            <svg viewBox="0 0 48 32"><rect x="3" y="3" width="11" height="5" rx="2"/><rect x="34" y="3" width="11" height="5" rx="2"/><rect x="12" y="14" width="24" height="4" rx="2"/><rect x="14" y="25" width="20" height="4" rx="2"/></svg>
+            Corners
+          </button>
+          <button data-v="dock" title="Shortcuts in a dock along the bottom">
+            <svg viewBox="0 0 48 32"><rect x="17" y="5" width="14" height="6" rx="2"/><rect x="11" y="14" width="26" height="4" rx="2"/><rect x="14" y="24" width="20" height="5" rx="2.5"/></svg>
+            Dock
+          </button>
+          <button data-v="orbit" title="Shortcuts in a circle around the clock and search">
+            <svg viewBox="0 0 48 32"><rect x="18" y="12" width="12" height="4" rx="2"/><rect x="19" y="18" width="10" height="2.5" rx="1.25"/><circle cx="24" cy="3.5" r="2.2"/><circle cx="34" cy="7" r="2.2"/><circle cx="37.5" cy="16" r="2.2"/><circle cx="34" cy="25" r="2.2"/><circle cx="24" cy="28.5" r="2.2"/><circle cx="14" cy="25" r="2.2"/><circle cx="10.5" cy="16" r="2.2"/><circle cx="14" cy="7" r="2.2"/></svg>
+            Orbit
+          </button>
+          <button data-v="split" title="Clock and weather on the left, search and shortcuts on the right">
+            <svg viewBox="0 0 48 32"><rect x="4" y="8" width="15" height="7" rx="2"/><rect x="4" y="18" width="10" height="5" rx="2"/><rect x="25" y="9" width="19" height="4" rx="2"/><rect x="25" y="17" width="5" height="5" rx="1.5"/><rect x="32" y="17" width="5" height="5" rx="1.5"/><rect x="39" y="17" width="5" height="5" rx="1.5"/></svg>
+            Split
+          </button>
+          <button data-v="sidebar" title="Everything in a panel along one side">
+            <svg viewBox="0 0 48 32"><rect x="3" y="3" width="17" height="26" rx="3" opacity=".35"/><rect x="6" y="7" width="11" height="5" rx="1.5"/><rect x="6" y="15" width="11" height="3" rx="1.5"/><rect x="6" y="21" width="3" height="3" rx="1"/><rect x="10.5" y="21" width="3" height="3" rx="1"/><rect x="15" y="21" width="3" height="3" rx="1"/></svg>
+            Sidebar
+          </button>
+          <button data-v="bento" title="A tidy grid of cards, like a dashboard">
+            <svg viewBox="0 0 48 32"><rect x="5" y="4" width="38" height="4" rx="2"/><rect x="5" y="10" width="18" height="9" rx="2"/><rect x="25" y="10" width="8" height="9" rx="2"/><rect x="35" y="10" width="8" height="9" rx="2"/><rect x="5" y="21" width="8" height="7" rx="2"/><rect x="15" y="21" width="18" height="7" rx="2"/><rect x="35" y="21" width="8" height="7" rx="2"/></svg>
+            Bento
+          </button>
+          <button data-v="header" title="Clock, search and weather along the top">
+            <svg viewBox="0 0 48 32"><rect x="4" y="4" width="9" height="5" rx="1.5"/><rect x="15" y="5" width="18" height="3" rx="1.5"/><rect x="35" y="4" width="9" height="5" rx="1.5"/><rect x="15" y="13" width="18" height="6" rx="2"/><rect x="16" y="22" width="4" height="4" rx="1"/><rect x="22" y="22" width="4" height="4" rx="1"/><rect x="28" y="22" width="4" height="4" rx="1"/></svg>
+            Header
+          </button>
+          <button data-v="lock" title="A big clock in the corner, like a lock screen">
+            <svg viewBox="0 0 48 32"><rect x="5" y="12" width="20" height="9" rx="2"/><rect x="5" y="23" width="15" height="3" rx="1.5"/><rect x="35" y="10" width="8" height="7" rx="1.5"/><rect x="35" y="19" width="8" height="7" rx="1.5"/></svg>
+            Lock screen
+          </button>
+          <button data-v="bottom" title="Everything gathered at the bottom">
+            <svg viewBox="0 0 48 32"><rect x="17" y="9" width="14" height="6" rx="2"/><rect x="11" y="18" width="26" height="4" rx="2"/><rect x="14" y="25" width="4" height="4" rx="1"/><rect x="20" y="25" width="4" height="4" rx="1"/><rect x="26" y="25" width="4" height="4" rx="1"/><rect x="32" y="25" width="2" height="4" rx="1" opacity="0"/></svg>
+            Bottom
+          </button>
+          <button data-v="custom" title="Place every widget wherever you like. Moving or sizing anything by hand switches to this">
+            <svg viewBox="0 0 48 32"><rect x="6" y="5" width="15" height="8" rx="2"/><rect x="27" y="8" width="15" height="5" rx="2"/><rect x="9" y="19" width="10" height="9" rx="2"/><rect x="27" y="19" width="12" height="8" rx="2"/><path d="M44 2v6M41 5h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            Custom
+          </button>
+        </div>
+        <div class="card" id="layout-extra">
+          <div class="row" id="dock-pos-row">
+            <span class="lbl">Dock position</span>
+            <div class="seg sm" id="dock-pos">
+              <button data-v="bottom">Bottom</button>
+              <button data-v="top">Top</button>
+              <button data-v="left">Left</button>
+              <button data-v="right">Right</button>
+            </div>
+          </div>
+          <div class="row" id="sidebar-side-row">
+            <span class="lbl">Sidebar side</span>
+            <div class="seg sm" id="sidebar-side">
+              <button data-v="left">Left</button>
+              <button data-v="right">Right</button>
+            </div>
+          </div>
+          <div class="row" id="side-place-row">
+            <span class="lbl">Small widgets<small>Weather, calendar, clocks, timer and recently closed</small></span>
+            <div class="seg sm" id="side-place">
+              <button data-v="auto" title="Beside the middle only when they would not fit">Auto</button>
+              <button data-v="side">Beside</button>
+              <button data-v="below">Below</button>
+            </div>
+          </div>
+          <label class="row" id="orbit-row">
+            <span class="lbl">Orbit size<small>How wide the circle is</small></span>
+            <span class="ctl"><input type="range" id="orbit-size" min="24" max="48"><output></output></span>
+          </label>
+        </div>
+      </section>
+
+      <section class="sec">
+        <h3>Position</h3>
+        <div class="pos-actions">
+          <button type="button" class="tile-btn" id="arrange-start">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><path d="m9 6 3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg>
+            <span>Arrange<small>Drag widgets anywhere</small></span>
+          </button>
+          <button type="button" class="tile-btn" id="layout-reset">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+            <span id="layout-reset-text">Reset layout<small>Back to the default</small></span>
+          </button>
+        </div>
+        <div class="card">
+          <label class="row"><span class="lbl">Smart guides<small>Snap to other widgets and show lines while dragging. Hold Alt to switch for one drag</small></span><input type="checkbox" id="arrange-snap" class="switch"></label>
+        </div>
+      </section>
 
       <section class="sec">
         <h3>Sizing</h3>
@@ -261,62 +659,150 @@
         </div>
       </section>
 
+      <section class="sec" id="sizes-sec">
+        <h3>Widget sizes</h3>
+        <div class="card"><div id="size-list"></div></div>
+        <p class="muted small hint">Or drag a widget's corner in Arrange mode. A widget stops growing before it would cover another one.</p>
+        <button type="button" class="btn ghost wide" id="sizes-reset">Reset sizes</button>
+      </section>
+
       <section class="sec">
-        <h3>Interface</h3>
+        <h3>Order</h3>
+        <div class="card"><ul id="order-list" aria-label="Widget order, top to bottom"></ul></div>
+        <p class="muted small hint" id="order-hint"></p>
+      </section>
+    </div>
+
+    <!-- TIME -->
+    <div class="tab-body" data-tab="time" hidden>
+      <section class="sec">
+        <h3>Clock</h3>
         <div class="card">
-          <label class="row">
-            <span class="lbl">Hide settings button<small>Only appears when you hover it</small></span>
-            <input type="checkbox" id="gear-autohide" class="switch">
-          </label>
+          <label class="row"><span class="lbl">Show clock</span><input type="checkbox" id="show-clock" class="switch"></label>
+          <label class="row"><span class="lbl">Date</span><input type="checkbox" id="show-date" class="switch"></label>
+          <label class="row"><span class="lbl">Seconds</span><input type="checkbox" id="clock-seconds" class="switch"></label>
+          <div class="row">
+            <span class="lbl">Style</span>
+            <div class="seg sm" id="clock-style">
+              <button data-v="digital">Digital</button>
+              <button data-v="analog">Analog</button>
+            </div>
+          </div>
+          <div class="row">
+            <span class="lbl">Format<small>Also used by {time} in the tab title</small></span>
+            <div class="seg sm" id="clock-format">
+              <button data-v="24">24h</button>
+              <button data-v="12">AM/PM</button>
+              <button data-v="12plain">12h</button>
+            </div>
+          </div>
+          <div id="analog-opts" class="card-group">
+            <label class="row">
+              <span class="lbl">Dial size</span>
+              <span class="ctl"><input type="range" id="dial-size" min="100" max="360" step="10"><output></output></span>
+            </label>
+            <label class="row">
+              <span class="lbl">Numbers</span>
+              <select id="dial-numbers">
+                <option value="none">None</option>
+                <option value="quarters">12 · 3 · 6 · 9</option>
+                <option value="all">All twelve</option>
+                <option value="roman">Roman</option>
+              </select>
+            </label>
+            <label class="row">
+              <span class="lbl">Ticks</span>
+              <select id="dial-ticks">
+                <option value="none">None</option>
+                <option value="hours">Hours</option>
+                <option value="minutes">Every minute</option>
+              </select>
+            </label>
+            <label class="row"><span class="lbl">Face<small>A faint circle behind the hands</small></span><input type="checkbox" id="dial-face" class="switch"></label>
+            <label class="row"><span class="lbl">Sweeping seconds<small>Glides instead of ticking. Turn Seconds on to see it</small></span><input type="checkbox" id="dial-sweep" class="switch"></label>
+            <div class="row">
+              <span class="lbl">Second hand color</span>
+              <button type="button" class="color-btn" data-for="dial-accent" aria-label="Pick second hand color"></button>
+              <input type="hidden" id="dial-accent">
+            </div>
+            <label class="row"><span class="lbl">Digital time too<small>Small, under the dial</small></span><input type="checkbox" id="dial-digital" class="switch"></label>
+          </div>
+          <label class="row"><span class="lbl">Greeting<small>Shown on its own when the clock is off</small></span><input type="checkbox" id="show-greeting" class="switch"></label>
+          <label class="row"><span class="lbl">Your name<small>Used in the greeting</small></span><input type="text" id="user-name" placeholder="Optional"></label>
         </div>
       </section>
 
       <section class="sec">
-        <h3>Browser tab</h3>
+        <h3>World clocks</h3>
         <div class="card">
-          <div class="row">
-            <span class="lbl">Preview</span>
-            <span class="tab-preview" aria-hidden="true"><img id="tab-prev-icon" alt=""><span id="tab-prev-text"></span></span>
+          <label class="row"><span class="lbl">Show world clocks<small>The time in other cities</small></span><input type="checkbox" id="show-worldclock" class="switch"></label>
+          <div id="wc-opts" class="card-group">
+            <ul id="wc-zones" class="mini-list"></ul>
+            <form id="wc-add" class="sc-form">
+              <input id="wc-zone" list="tz-list" placeholder="City, e.g. Sydney" required>
+              <input id="wc-label" placeholder="Label (optional)">
+              <button class="btn">Add</button>
+            </form>
+            <datalist id="tz-list"></datalist>
           </div>
-          <label class="row">
-            <span class="lbl">Title<small>Try {time} or {greeting}</small></span>
-            <input type="text" id="tab-title" placeholder="New Tab">
-          </label>
-          <label class="row">
-            <span class="lbl">Letter style<small>Works in any tab bar</small></span>
-            <select id="tab-font"></select>
-          </label>
-          <label class="row">
-            <span class="lbl">Animation</span>
-            <select id="tab-anim">
-              <option value="none">None</option>
-              <option value="typewriter">Typewriter</option>
-              <option value="scroll">Scrolling</option>
-              <option value="cursor">Blinking cursor</option>
-            </select>
-          </label>
-          <label class="row" id="tab-speed-row">
-            <span class="lbl">Animation speed</span>
-            <span class="ctl"><input type="range" id="tab-speed" min="1" max="10"><output></output></span>
-          </label>
-          <div class="row">
-            <span class="lbl">Icon</span>
-            <div class="seg sm" id="tab-icon">
-              <button data-v="default">Default</button>
-              <button data-v="emoji">Emoji</button>
-              <button data-v="image">Image</button>
+        </div>
+      </section>
+
+      <section class="sec">
+        <h3>Calendar</h3>
+        <div class="card">
+          <label class="row"><span class="lbl">Show calendar<small>This month, with today marked</small></span><input type="checkbox" id="show-calendar" class="switch"></label>
+          <div id="cal-opts" class="card-group">
+            <div class="row">
+              <span class="lbl">Week starts on</span>
+              <div class="seg sm" id="cal-week-start">
+                <button data-v="mon">Monday</button>
+                <button data-v="sun">Sunday</button>
+              </div>
             </div>
+            <label class="row"><span class="lbl">Week numbers</span><input type="checkbox" id="cal-weeknums" class="switch"></label>
           </div>
-          <label class="row" id="tab-emoji-row">
-            <span class="lbl">Emoji<small>Any emoji or character</small></span>
-            <input type="text" id="tab-emoji" maxlength="16">
-          </label>
-          <div class="block stack" id="tab-image-row">
-            <div class="url-row">
-              <input type="url" id="tab-icon-url" placeholder="Paste an image URL">
-              <button class="btn" id="tab-icon-apply">Use</button>
+        </div>
+      </section>
+
+      <section class="sec">
+        <h3>Timer</h3>
+        <div class="card">
+          <label class="row"><span class="lbl">Show timer</span><input type="checkbox" id="show-timer" class="switch"></label>
+          <div id="timer-opts" class="card-group">
+            <div class="row">
+              <span class="lbl">Kind</span>
+              <div class="seg sm" id="timer-mode">
+                <button data-v="timer">Timer</button>
+                <button data-v="pomodoro">Pomodoro</button>
+                <button data-v="countdown">Countdown</button>
+              </div>
             </div>
-            <label class="btn ghost wide">Upload an image<input type="file" id="tab-icon-file" accept="image/*" hidden></label>
+            <div id="timer-only" class="card-group">
+              <label class="row">
+                <span class="lbl">Minutes</span>
+                <span class="ctl"><input type="range" id="timer-minutes" min="1" max="120"><output></output></span>
+              </label>
+            </div>
+            <div id="pomo-only" class="card-group">
+              <label class="row">
+                <span class="lbl">Focus<small>Minutes of work</small></span>
+                <span class="ctl"><input type="range" id="pomo-focus" min="5" max="90" step="5"><output></output></span>
+              </label>
+              <label class="row">
+                <span class="lbl">Break</span>
+                <span class="ctl"><input type="range" id="pomo-break" min="1" max="30"><output></output></span>
+              </label>
+              <label class="row">
+                <span class="lbl">Long break<small>After every 4th focus</small></span>
+                <span class="ctl"><input type="range" id="pomo-long" min="5" max="60" step="5"><output></output></span>
+              </label>
+            </div>
+            <div id="countdown-only" class="card-group">
+              <label class="row"><span class="lbl">Count down to</span><input type="datetime-local" id="countdown-to"></label>
+              <label class="row"><span class="lbl">Name<small>e.g. Holiday</small></span><input type="text" id="countdown-label" placeholder="Optional" maxlength="40"></label>
+            </div>
+            <label class="row"><span class="lbl">Sound when done</span><input type="checkbox" id="timer-sound" class="switch"></label>
           </div>
         </div>
       </section>
@@ -330,18 +816,6 @@
             <span class="lbl"><strong>Focus mode</strong><small>Hide every widget, just the background</small></span>
             <input type="checkbox" id="zen" class="switch">
           </label>
-        </div>
-      </section>
-
-      <section class="sec">
-        <h3>Clock</h3>
-        <div class="card">
-          <label class="row"><span class="lbl">Show clock</span><input type="checkbox" id="show-clock" class="switch"></label>
-          <label class="row"><span class="lbl">Date</span><input type="checkbox" id="show-date" class="switch"></label>
-          <label class="row"><span class="lbl">Seconds</span><input type="checkbox" id="clock-seconds" class="switch"></label>
-          <label class="row"><span class="lbl">24-hour</span><input type="checkbox" id="clock-24" class="switch"></label>
-          <label class="row"><span class="lbl">Greeting<small>Shown on its own when the clock is off</small></span><input type="checkbox" id="show-greeting" class="switch"></label>
-          <label class="row"><span class="lbl">Your name<small>Used in the greeting</small></span><input type="text" id="user-name" placeholder="Optional"></label>
         </div>
       </section>
 
@@ -376,6 +850,35 @@
       </section>
 
       <section class="sec">
+        <h3>Recently closed</h3>
+        <div class="card">
+          <label class="row"><span class="lbl">Show recently closed tabs<small>Click one to bring it back</small></span><input type="checkbox" id="show-recent" class="switch"></label>
+          <div id="recent-opts" class="card-group">
+            <label class="row">
+              <span class="lbl">How many</span>
+              <span class="ctl"><input type="range" id="recent-count" min="3" max="10"><output></output></span>
+            </label>
+          </div>
+        </div>
+        <p class="muted small hint">Firefox asks to let Frosted see your tabs. Their titles and addresses never leave your computer.</p>
+      </section>
+
+      <section class="sec">
+        <h3>Bookmarks</h3>
+        <div class="card">
+          <label class="row"><span class="lbl">Show bookmarks<small>A folder of your Firefox bookmarks</small></span><input type="checkbox" id="show-bookmarks" class="switch"></label>
+          <div id="bm-opts" class="card-group">
+            <label class="row"><span class="lbl">Folder</span><select id="bm-folder"></select></label>
+            <label class="row"><span class="lbl">How many</span><span class="ctl"><input type="range" id="bm-count" min="4" max="30"><output></output></span></label>
+          </div>
+        </div>
+        <p class="muted small hint">Firefox asks to let Frosted read your bookmarks. They never leave your computer.</p>
+      </section>
+    </div>
+
+    <!-- SEARCH -->
+    <div class="tab-body" data-tab="search" hidden>
+      <section class="sec">
         <h3>Search</h3>
         <div class="card">
           <label class="row"><span class="lbl">Search bar</span><input type="checkbox" id="show-search" class="switch"></label>
@@ -395,6 +898,7 @@
             <span class="lbl">Placeholder<small>Empty uses the engine name</small></span>
             <input type="text" id="search-placeholder" placeholder="Search with…">
           </label>
+          <label class="row"><span class="lbl">Suggestions<small>As you type. What you type goes to the search engine</small></span><input type="checkbox" id="search-suggest" class="switch"></label>
           <label class="row"><span class="lbl">Open results in a new tab</span><input type="checkbox" id="search-newtab" class="switch"></label>
           <label class="row"><span class="lbl">Focus on open<small>Start typing straight away</small></span><input type="checkbox" id="search-focus" class="switch"></label>
         </div>
@@ -501,9 +1005,163 @@
           </div>
         </div>
       </section>
+    </div>
 
+    <!-- MEDIA -->
+    <div class="tab-body" data-tab="media" hidden>
       <section class="sec">
-        <h3>Shortcuts</h3>
+        <h3>Media player</h3>
+        <div class="card">
+          <label class="row"><span class="lbl">Show media player<small>Spotify, Apple Music, browser tabs…</small></span><input type="checkbox" id="show-player" class="switch"></label>
+          <div id="player-opts" class="card-group">
+            <div class="row">
+              <span class="lbl">Helper</span>
+              <span id="pl-helper-status" class="muted small"></span>
+            </div>
+            <div class="block">
+              <div class="seg" id="player-style">
+                <button data-v="card">Card</button>
+                <button data-v="compact">Compact</button>
+                <button data-v="album">Album</button>
+                <button data-v="vinyl">Vinyl</button>
+                <button data-v="minimal">Minimal</button>
+              </div>
+            </div>
+            <div class="row">
+              <span class="lbl">Position</span>
+              <div class="seg sm" id="player-pos">
+                <button data-v="page">In page</button>
+                <button data-v="tl">↖</button>
+                <button data-v="tr">↗</button>
+                <button data-v="bl">↙</button>
+              </div>
+            </div>
+            <div class="row">
+              <span class="lbl">Effect</span>
+              <div class="seg sm" id="player-fx">
+                <button data-v="none">None</button>
+                <button data-v="glow">Glow</button>
+                <button data-v="pulse">Pulse</button>
+                <button data-v="beam">Beam</button>
+              </div>
+            </div>
+            <div id="player-fx-colors" class="card-group">
+              <div class="block stack">
+                <span class="lbl">Effect colors<small>For the glow, pulse, beam and visualiser</small></span>
+                <div class="seg" id="player-colors">
+                  <button data-v="cover">Cover</button>
+                  <button data-v="colorful">Colorful</button>
+                  <button data-v="mono">Mono</button>
+                  <button data-v="ocean">Ocean</button>
+                  <button data-v="sunset">Sunset</button>
+                  <button data-v="custom">Custom</button>
+                </div>
+              </div>
+              <div id="player-custom" class="card-group">
+                <div class="row">
+                  <span class="lbl">First</span>
+                  <button type="button" class="color-btn" data-for="player-c1" aria-label="Pick first effect color"></button>
+                  <input type="hidden" id="player-c1">
+                </div>
+                <div class="row">
+                  <span class="lbl">Second</span>
+                  <button type="button" class="color-btn" data-for="player-c2" aria-label="Pick second effect color"></button>
+                  <input type="hidden" id="player-c2">
+                </div>
+                <div class="row">
+                  <span class="lbl">Third<small>The beam's bright head</small></span>
+                  <button type="button" class="color-btn" data-for="player-c3" aria-label="Pick third effect color"></button>
+                  <input type="hidden" id="player-c3">
+                </div>
+              </div>
+            </div>
+            <div class="row">
+              <span class="lbl">Background</span>
+              <div class="seg sm" id="player-bg">
+                <button data-v="glass">Glass</button>
+                <button data-v="art">Cover art</button>
+              </div>
+            </div>
+            <label class="row"><span class="lbl">Visualiser<small>Moves with the sound your PC plays</small></span><input type="checkbox" id="viz-on" class="switch"></label>
+            <div id="viz-opts" class="card-group">
+              <div class="block stack">
+                <span class="lbl">Place</span>
+                <div class="seg" id="viz-place">
+                  <button data-v="player">Player</button>
+                  <button data-v="bottom">Bottom</button>
+                  <button data-v="top">Top</button>
+                  <button data-v="ring">Ring</button>
+                  <button data-v="none">None</button>
+                </div>
+              </div>
+              <div class="row">
+                <span class="lbl">Background<small>Moves with the music too</small></span>
+                <div class="seg sm" id="viz-bg">
+                  <button data-v="off">Off</button>
+                  <button data-v="pulse">Pulse</button>
+                  <button data-v="glow">Glow</button>
+                  <button data-v="hue">Colors</button>
+                </div>
+              </div>
+              <div class="row">
+                <span class="lbl">Style</span>
+                <div class="seg sm" id="viz-style">
+                  <button data-v="bars">Bars</button>
+                  <button data-v="mirror">Mirror</button>
+                  <button data-v="wave">Wave</button>
+                  <button data-v="dots">Dots</button>
+                </div>
+              </div>
+              <div id="viz-ring-opts" class="card-group">
+                <div class="row">
+                  <span class="lbl">Ring around</span>
+                  <div class="seg sm" id="viz-center">
+                    <button data-v="screen">Middle</button>
+                    <button data-v="clock">Clock</button>
+                    <button data-v="player">Cover</button>
+                  </div>
+                </div>
+                <label class="row">
+                  <span class="lbl">Ring size<small>Radius of the circle</small></span>
+                  <span class="ctl"><input type="range" id="viz-ring-size" min="8" max="48"><output></output></span>
+                </label>
+                <label class="row">
+                  <span class="lbl">Spin<small>Below 0 turns the other way</small></span>
+                  <span class="ctl"><input type="range" id="viz-spin" min="-10" max="10"><output></output></span>
+                </label>
+              </div>
+              <label class="row">
+                <span class="lbl">Bars<small>How many</small></span>
+                <span class="ctl"><input type="range" id="viz-bars" min="12" max="64" step="4"><output></output></span>
+              </label>
+              <label class="row">
+                <span class="lbl">Thickness</span>
+                <span class="ctl"><input type="range" id="viz-thick" min="10" max="100"><output></output></span>
+              </label>
+              <label class="row">
+                <span class="lbl">Height<small>How far the bars reach</small></span>
+                <span class="ctl"><input type="range" id="viz-height" min="10" max="100"><output></output></span>
+              </label>
+              <label class="row">
+                <span class="lbl">Opacity</span>
+                <span class="ctl"><input type="range" id="viz-opacity" min="10" max="100"><output></output></span>
+              </label>
+            </div>
+            <label class="row"><span class="lbl">Lyrics<small>The current line, from lrclib.net. Sends the song's name there</small></span><input type="checkbox" id="player-lyrics" class="switch"></label>
+            <label class="row"><span class="lbl">Cover art</span><input type="checkbox" id="player-art" class="switch"></label>
+            <label class="row"><span class="lbl">Progress bar</span><input type="checkbox" id="player-progress" class="switch"></label>
+            <label class="row"><span class="lbl">App name<small>Click it on the player to switch apps</small></span><input type="checkbox" id="player-source" class="switch"></label>
+            <label class="row"><span class="lbl">Hide when nothing plays</span><input type="checkbox" id="player-autohide" class="switch"></label>
+          </div>
+        </div>
+        <p class="muted small hint">Needs the small Frosted media helper on Windows. <a href="https://github.com/rowedsaint/Lumen-Tab#-media-player" target="_blank" rel="noopener">How to set it up</a></p>
+      </section>
+    </div>
+
+    <!-- SHORTCUTS -->
+    <div class="tab-body" data-tab="shortcuts" hidden>
+      <section class="sec">
+        <h3>Display</h3>
         <div class="card">
           <label class="row"><span class="lbl">Show shortcuts</span><input type="checkbox" id="show-shortcuts" class="switch"></label>
           <label class="row"><span class="lbl">Labels<small>Names under each icon</small></span><input type="checkbox" id="show-labels" class="switch"></label>
@@ -517,25 +1175,121 @@
           </div>
         </div>
       </section>
-    </div>
 
-    <!-- SHORTCUTS -->
-    <div class="tab-body" data-tab="shortcuts" hidden>
       <section class="sec">
         <h3>Your shortcuts</h3>
         <div class="card"><ul id="sc-list"></ul></div>
-        <p class="muted small hint">Drag to reorder.</p>
+        <p class="muted small hint">Drag to reorder. Drop a shortcut on a folder to put it inside.</p>
       </section>
+
       <section class="sec">
         <h3>Add a shortcut</h3>
         <form id="sc-add" class="card sc-form">
           <input id="sc-name" placeholder="Name" required>
           <input id="sc-url" placeholder="https://…" required>
+          <select id="sc-folder" aria-label="Folder"></select>
           <button class="btn">Add</button>
         </form>
+        <button type="button" class="btn ghost new-folder" id="sc-new-folder">＋ New folder</button>
+      </section>
+
+      <section class="sec">
+        <h3>Most visited</h3>
+        <div class="card">
+          <div class="row">
+            <span class="lbl">Most visited sites<small>Fill in with the sites you open most</small></span>
+            <div class="seg sm" id="top-sites">
+              <button data-v="off">Off</button>
+              <button data-v="add">After yours</button>
+              <button data-v="only">Only these</button>
+            </div>
+          </div>
+          <label class="row" id="top-count-row"><span class="lbl">How many</span><span class="ctl"><input type="range" id="top-count" min="2" max="16"><output></output></span></label>
+        </div>
+        <p class="muted small hint">Firefox asks to let Frosted see your most visited sites. The list stays on your computer.</p>
       </section>
     </div>
 
+    <!-- KEYS -->
+    <div class="tab-body" data-tab="keys" hidden>
+      <section class="sec">
+        <h3>Keyboard shortcuts</h3>
+        <div class="card">
+          <label class="row"><span class="lbl">Keyboard shortcuts<small>Like , for settings and 1–9 for shortcuts</small></span><input type="checkbox" id="keys-on" class="switch"></label>
+          <div id="keymap-group">
+            <ul id="keymap" class="keymap"></ul>
+            <p class="muted small key-hint">Click a key, then press the new one. Backspace turns it off.</p>
+            <div class="key-actions">
+              <button type="button" class="btn ghost" id="keymap-reset">Reset keys</button>
+              <button type="button" class="btn ghost" id="keys-show">Show all keys</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- GENERAL -->
+    <div class="tab-body" data-tab="general" hidden>
+      <section class="sec">
+        <h3>Interface</h3>
+        <div class="card">
+          <label class="row">
+            <span class="lbl">Hide settings button<small>Only appears when you hover it</small></span>
+            <input type="checkbox" id="gear-autohide" class="switch">
+          </label>
+        </div>
+      </section>
+
+      <section class="sec">
+        <h3>Browser tab</h3>
+        <div class="card">
+          <div class="row">
+            <span class="lbl">Preview</span>
+            <span class="tab-preview" aria-hidden="true"><img id="tab-prev-icon" alt=""><span id="tab-prev-text"></span></span>
+          </div>
+          <label class="row">
+            <span class="lbl">Title<small>Try {time} or {greeting}</small></span>
+            <input type="text" id="tab-title" placeholder="New Tab">
+          </label>
+          <label class="row">
+            <span class="lbl">Letter style<small>Works in any tab bar</small></span>
+            <select id="tab-font"></select>
+          </label>
+          <label class="row">
+            <span class="lbl">Animation</span>
+            <select id="tab-anim">
+              <option value="none">None</option>
+              <option value="typewriter">Typewriter</option>
+              <option value="scroll">Scrolling</option>
+              <option value="cursor">Blinking cursor</option>
+            </select>
+          </label>
+          <label class="row" id="tab-speed-row">
+            <span class="lbl">Animation speed</span>
+            <span class="ctl"><input type="range" id="tab-speed" min="1" max="10"><output></output></span>
+          </label>
+          <div class="row">
+            <span class="lbl">Icon</span>
+            <div class="seg sm" id="tab-icon">
+              <button data-v="default">Default</button>
+              <button data-v="emoji">Emoji</button>
+              <button data-v="image">Image</button>
+            </div>
+          </div>
+          <label class="row" id="tab-emoji-row">
+            <span class="lbl">Emoji<small>Any emoji or character</small></span>
+            <input type="text" id="tab-emoji" maxlength="16">
+          </label>
+          <div class="block stack" id="tab-image-row">
+            <div class="url-row">
+              <input type="url" id="tab-icon-url" placeholder="Paste an image URL">
+              <button class="btn" id="tab-icon-apply">Use</button>
+            </div>
+            <label class="btn ghost wide">Upload an image<input type="file" id="tab-icon-file" accept="image/*" hidden></label>
+          </div>
+        </div>
+      </section>
+    </div>
     <div class="sep"></div>
     <footer>
       <button class="btn ghost" id="export">Export</button>
@@ -559,5 +1313,10 @@
   </aside>
 
   <script src="newtab.js"></script>
+  <script src="widgets.js"></script>
+  <script src="profiles.js"></script>
+  <script src="motion.js"></script>
+  <script src="extras.js"></script>
+  <script src="canvas.js"></script>
 </body>
 </html>

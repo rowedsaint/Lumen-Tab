@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Frosted – Glass New Tab",
   "version": "1.1.0",
-  "description": "A beautiful, fully customisable new tab for Firefox with a frosted liquid-glass look. Colours, gradients or your own photos, plus a clock, weather, a customisable search bar, shortcuts and four layouts.",
+  "description": "A beautiful, fully customisable new tab for Firefox with a frosted liquid-glass look. Themes and profiles, a clock, weather, calendar, timers, a media player with visualiser, shortcut folders and free arrangement.",
   "icons": {
     "48": "icons/icon.svg",
     "96": "icons/icon.svg"
@@ -14,6 +14,19 @@
     "storage",
     "unlimitedStorage"
   ],
+  "optional_permissions": [
+    "nativeMessaging",
+    "sessions",
+    "tabs",
+    "bookmarks",
+    "topSites"
+  ],
+  "optional_host_permissions": [
+    "https://duckduckgo.com/*",
+    "https://suggestqueries.google.com/*",
+    "https://search.brave.com/*",
+    "https://ac.ecosia.org/*"
+  ],
   "browser_specific_settings": {
     "gecko": {
       "id": "frosted@example.com",
@@ -23,7 +36,8 @@
           "none"
         ],
         "optional": [
-          "locationInfo"
+          "locationInfo",
+          "searchTerms"
         ]
       }
     }
