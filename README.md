@@ -202,5 +202,6 @@ Found a bug or want a feature? [Open an issue](https://github.com/rowedsaint/Lum
 ---
 
 <div align="center">
-<sub>Made with ❄️ for people who open a lot of tabs.</sub>
+<sub>Made with ❄️ for people who open a lot of tabs.</sub><br>
+<sub>Parts of the code and docs were written with the help of AI (Claude).</sub>
 </div>
