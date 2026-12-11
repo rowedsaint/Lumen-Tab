@@ -18,6 +18,18 @@
       <div id="greeting"></div>
     </section>
 
+    <section id="weather" class="glass widget" data-widget="weather" aria-live="polite">
+      <div class="wx-now">
+        <div id="wx-icon"></div>
+        <div>
+          <div id="wx-temp"></div>
+          <div id="wx-desc"></div>
+        </div>
+      </div>
+      <div id="wx-place"></div>
+      <div id="wx-forecast"></div>
+    </section>
+
     <form id="search" class="glass widget" data-widget="search" autocomplete="off">
       <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="q" type="text" placeholder="Search the web" aria-label="Search">
@@ -41,14 +53,17 @@
       <button data-tab="background" class="active">Background</button>
       <button data-tab="glass">Glass</button>
       <button data-tab="layout">Layout</button>
+      <button data-tab="widgets">Widgets</button>
       <button data-tab="shortcuts">Shortcuts</button>
     </nav>
 
+    <!-- BACKGROUND -->
     <div class="tab-body" data-tab="background">
       <div class="seg" id="bg-type">
         <button data-v="color">Color</button>
         <button data-v="gradient">Gradient</button>
         <button data-v="image">Image</button>
+        <button data-v="transparent">See-through</button>
       </div>
 
       <div class="group" data-show="color">
@@ -76,10 +91,24 @@
         <div class="thumbs" id="img-history"></div>
       </div>
 
-      <label class="row">Background blur <input type="range" id="bg-blur" min="0" max="40"><output></output></label>
+      <div class="group note" data-show="transparent">
+        <p><strong>See-through mode</strong> makes the whole tab transparent, so your desktop shows through behind the glass.</p>
+        <p>Firefox draws an opaque backdrop by default. To turn it off (works best on Windows&nbsp;11):</p>
+        <ol>
+          <li>Open <code>about:config</code> and set <code>browser.tabs.allow_transparent_browser</code> to <code>true</code>.</li>
+          <li>Set <code>widget.windows.mica</code> to <code>true</code> for the frosted Windows backdrop.</li>
+          <li>Restart Firefox.</li>
+        </ol>
+        <p class="muted">Still opaque? Some Firefox versions also need a <code>userChrome.css</code> tweak. See the <a href="https://github.com/rowedsaint/Lumen-Tab#-see-through-mode" target="_blank" rel="noopener">full guide</a>.</p>
+      </div>
+
+      <div class="group" id="bg-blur-row">
+        <label class="row">Background blur <input type="range" id="bg-blur" min="0" max="40"><output></output></label>
+      </div>
       <label class="row">Darken <input type="range" id="bg-dim-amt" min="0" max="80"><output></output></label>
     </div>
 
+    <!-- GLASS -->
     <div class="tab-body" data-tab="glass" hidden>
       <label class="row">Frost (blur) <input type="range" id="glass-blur" min="0" max="60"><output></output></label>
       <label class="row">Transparency <input type="range" id="glass-alpha" min="0" max="60"><output></output></label>
@@ -93,35 +122,96 @@
       </div>
     </div>
 
+    <!-- LAYOUT -->
     <div class="tab-body" data-tab="layout" hidden>
-      <label class="row"><span>Clock</span><input type="checkbox" id="show-clock" class="switch"></label>
+      <h3>Arrangement</h3>
+      <div class="layouts" id="layout-pick">
+        <button data-v="center" title="Everything stacked in the middle">
+          <svg viewBox="0 0 48 32"><rect x="17" y="5" width="14" height="6" rx="2"/><rect x="11" y="14" width="26" height="4" rx="2"/><rect x="11" y="21" width="5" height="5" rx="1.5"/><rect x="18" y="21" width="5" height="5" rx="1.5"/><rect x="25" y="21" width="5" height="5" rx="1.5"/><rect x="32" y="21" width="5" height="5" rx="1.5"/></svg>
+          Centered
+        </button>
+        <button data-v="left" title="Everything aligned on the left">
+          <svg viewBox="0 0 48 32"><rect x="5" y="5" width="14" height="6" rx="2"/><rect x="5" y="14" width="24" height="4" rx="2"/><rect x="5" y="21" width="5" height="5" rx="1.5"/><rect x="12" y="21" width="5" height="5" rx="1.5"/><rect x="19" y="21" width="5" height="5" rx="1.5"/></svg>
+          Left
+        </button>
+        <button data-v="corners" title="Clock and weather in the corners, search in the middle">
+          <svg viewBox="0 0 48 32"><rect x="3" y="3" width="11" height="5" rx="2"/><rect x="34" y="3" width="11" height="5" rx="2"/><rect x="12" y="14" width="24" height="4" rx="2"/><rect x="14" y="25" width="20" height="4" rx="2"/></svg>
+          Corners
+        </button>
+        <button data-v="dock" title="Shortcuts in a dock along the bottom">
+          <svg viewBox="0 0 48 32"><rect x="17" y="5" width="14" height="6" rx="2"/><rect x="11" y="14" width="26" height="4" rx="2"/><rect x="14" y="24" width="20" height="5" rx="2.5"/></svg>
+          Dock
+        </button>
+      </div>
+
+      <h3>Typography</h3>
+      <label class="row">Font <select id="font"></select></label>
+      <label class="row">Clock font <select id="clock-font"></select></label>
+      <div class="group" id="custom-font-row">
+        <label class="row">Font name <input type="text" id="custom-font" placeholder="e.g. Poppins"></label>
+        <p class="muted small">Any font installed on your computer.</p>
+      </div>
+      <label class="row">Clock size <input type="range" id="clock-size" min="40" max="160"><output></output></label>
+      <label class="row">Clock weight <input type="range" id="clock-weight" min="100" max="900" step="100"><output></output></label>
+
+      <h3>Sizing</h3>
+      <label class="row">Widget size <input type="range" id="scale" min="70" max="140"><output></output></label>
+      <div class="group" id="vpos-row">
+        <label class="row">Vertical position <input type="range" id="v-pos" min="5" max="60"><output></output></label>
+      </div>
+      <label class="row"><span>Hide settings button until hovered</span><input type="checkbox" id="gear-autohide" class="switch"></label>
+    </div>
+
+    <!-- WIDGETS -->
+    <div class="tab-body" data-tab="widgets" hidden>
+      <label class="row"><span><strong>Focus mode</strong><br><span class="muted small">Hide every widget, just the background</span></span><input type="checkbox" id="zen" class="switch"></label>
+
+      <h3>Clock</h3>
+      <label class="row"><span>Show clock</span><input type="checkbox" id="show-clock" class="switch"></label>
+      <label class="row"><span>Date</span><input type="checkbox" id="show-date" class="switch"></label>
       <label class="row"><span>Seconds</span><input type="checkbox" id="clock-seconds" class="switch"></label>
       <label class="row"><span>24-hour</span><input type="checkbox" id="clock-24" class="switch"></label>
       <label class="row"><span>Greeting</span><input type="checkbox" id="show-greeting" class="switch"></label>
       <label class="row">Your name <input type="text" id="user-name" placeholder="optional"></label>
+
+      <h3>Weather</h3>
+      <label class="row"><span>Show weather</span><input type="checkbox" id="show-weather" class="switch"></label>
+      <div class="group" id="wx-settings">
+        <div class="url-row">
+          <input type="text" id="wx-city" placeholder="Search for a city…">
+          <button class="btn" id="wx-find">Find</button>
+        </div>
+        <button class="btn ghost" id="wx-geo">Use my current location</button>
+        <ul id="wx-results" class="results"></ul>
+        <div class="row"><span>Location</span><span id="wx-current" class="muted">not set</span></div>
+        <div class="seg" id="wx-unit">
+          <button data-v="c">°C</button>
+          <button data-v="f">°F</button>
+        </div>
+        <label class="row"><span>3-day forecast</span><input type="checkbox" id="wx-forecast-on" class="switch"></label>
+        <p class="muted small">Weather comes from <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>. Only your chosen location is sent.</p>
+      </div>
+
+      <h3>Search</h3>
       <label class="row"><span>Search bar</span><input type="checkbox" id="show-search" class="switch"></label>
       <label class="row">Search engine
         <select id="engine">
           <option value="https://duckduckgo.com/?q=">DuckDuckGo</option>
           <option value="https://www.google.com/search?q=">Google</option>
           <option value="https://www.bing.com/search?q=">Bing</option>
+          <option value="https://search.brave.com/search?q=">Brave</option>
           <option value="https://www.startpage.com/do/search?q=">Startpage</option>
           <option value="https://www.ecosia.org/search?q=">Ecosia</option>
+          <option value="https://kagi.com/search?q=">Kagi</option>
         </select>
       </label>
-      <label class="row"><span>Shortcuts</span><input type="checkbox" id="show-shortcuts" class="switch"></label>
-      <label class="row">Font
-        <select id="font">
-          <option value="system">System</option>
-          <option value="rounded">Rounded</option>
-          <option value="serif">Serif</option>
-          <option value="mono">Mono</option>
-        </select>
-      </label>
-      <label class="row">Size <input type="range" id="scale" min="70" max="140"><output></output></label>
-      <label class="row">Vertical position <input type="range" id="v-pos" min="10" max="60"><output></output></label>
+
+      <h3>Shortcuts</h3>
+      <label class="row"><span>Show shortcuts</span><input type="checkbox" id="show-shortcuts" class="switch"></label>
+      <label class="row"><span>Labels</span><input type="checkbox" id="show-labels" class="switch"></label>
     </div>
 
+    <!-- SHORTCUTS -->
     <div class="tab-body" data-tab="shortcuts" hidden>
       <ul id="sc-list"></ul>
       <form id="sc-add" class="sc-form">

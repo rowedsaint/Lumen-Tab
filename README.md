@@ -11,7 +11,7 @@
 [![No tracking](https://img.shields.io/badge/tracking-none-2EA043)](#-privacy)
 [![Zero dependencies](https://img.shields.io/badge/runtime_deps-0-0A84FF)](package.json)
 
-[Features](#-features) · [Install](#-install) · [Development](#-development) · [Privacy](#-privacy) · [Contributing](#-contributing)
+[Features](#-features) · [Install](#-install) · [See-through mode](#-see-through-mode) · [Development](#-development) · [Privacy](#-privacy) · [Contributing](#-contributing)
 
 </div>
 
@@ -31,7 +31,7 @@ No accounts. No analytics. No servers. Just HTML, CSS and vanilla JavaScript.
 - **Solid colours** with a picker and handpicked presets
 - **Gradients** with custom angle that can slowly drift
 - **Your own images**: upload, drag in, or paste a link
-- Recent images remembered for one-click switching
+- **See-through**: your actual desktop behind the glass ([how](#-see-through-mode))
 - Background blur and darken controls
 
 </td>
@@ -49,20 +49,24 @@ No accounts. No analytics. No servers. Just HTML, CSS and vanilla JavaScript.
 <tr>
 <td width="50%" valign="top">
 
-### 🕰️ On the page
-- Clock with 12/24-hour and seconds options
-- A personal greeting, with your name if you like
-- Search with your favourite engine
-- Shortcuts you can add and drag to reorder
+### 🧩 Widgets
+- **Clock** with date, seconds and 12/24-hour options
+- **Weather** with current conditions and a 3-day forecast
+- A personal **greeting**, with your name if you like
+- **Search** with DuckDuckGo, Google, Bing, Brave, Startpage, Ecosia or Kagi
+- **Shortcuts** you can add, reorder and show with or without labels
+- **Focus mode** hides everything for a pure background
 
 </td>
 <td width="50%" valign="top">
 
 ### ⚙️ Make it yours
-- Font, size and vertical position controls
-- Toggle any element on or off
+- **Four layouts**: Centered, Left, Corners and Dock
+- **11 font styles** plus any font installed on your computer
+- Separate clock font, size and weight
+- Widget size and vertical position
+- Auto-hiding settings button
 - **Export / import** your whole setup as JSON
-- Everything saved instantly and locally
 
 </td>
 </tr>
@@ -80,7 +84,37 @@ No accounts. No analytics. No servers. Just HTML, CSS and vanilla JavaScript.
 3. Pick `src/manifest.json`. Open a new tab and enjoy.
 
 > [!NOTE]
-> Temporary add-ons are removed when Firefox restarts. For a permanent install, build and sign your own copy (see [Building a signed copy](#building-a-signed-copy)).
+> Temporary add-ons are removed when Firefox restarts. For a permanent install, build and sign your own copy (see [Building a signed copy](#building-a-signed-copy)). Frosted needs Firefox 128 or newer.
+
+## 🪟 See-through mode
+
+Pick **Background → See-through** and Frosted makes the whole tab transparent, so the glass floats over whatever the window lets through. With Firefox's Mica backdrop on Windows 11, that's a frosted view of your desktop.
+
+A web page can't do this on its own, because Firefox paints an opaque layer behind every tab. You need to switch that off once:
+
+1. Open `about:config` and accept the warning.
+2. Set `browser.tabs.allow_transparent_browser` to `true`.
+3. Set `widget.windows.mica` to `true` (Windows 11) for the blurred desktop backdrop.
+4. Restart Firefox.
+
+**Still seeing a solid colour?** Some Firefox versions also need a small user stylesheet:
+
+1. In `about:config`, set `toolkit.legacyUserProfileCustomizations.stylesheets` to `true`.
+2. Open `about:profiles`, click **Open Folder** next to *Root Directory* of your profile, and create a `chrome` folder there.
+3. Inside it, create `userChrome.css` with:
+   ```css
+   :root {
+     --tabpanel-background-color: transparent !important;
+     background: transparent !important;
+   }
+   #browser, #tabbrowser-tabpanels, .browserContainer {
+     background: transparent !important;
+   }
+   ```
+4. Restart Firefox.
+
+> [!WARNING]
+> These are unofficial Firefox settings and they can change between versions. Firefox 148 shipped with a bug that broke transparency ([bug 2011219](https://bugzilla.mozilla.org/show_bug.cgi?id=2011219)); update Firefox if it doesn't work. Results on macOS and Linux depend on your system.
 
 ## 🛠️ Development
 
@@ -115,8 +149,9 @@ src/
 Frosted collects **nothing**.
 
 - Settings and uploaded images live only in your browser via `browser.storage.local`.
-- The only network requests are shortcut icons (loaded from DuckDuckGo's icon service) and any image link you paste yourself.
-- Permissions requested: `storage` and `unlimitedStorage` (so your background images fit). That's it.
+- Network requests: shortcut icons (from DuckDuckGo's icon service) and any image link you paste yourself.
+- **Weather is off by default.** If you turn it on, Firefox asks your permission first. Only the location you pick is sent to [Open-Meteo](https://open-meteo.com) (no account, no API key), and results are cached for 30 minutes.
+- Permissions: `storage` and `unlimitedStorage` (so your background images fit), plus optional location sharing for weather.
 
 ## 🤝 Contributing
 
