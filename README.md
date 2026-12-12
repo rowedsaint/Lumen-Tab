@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/banner.svg" width="100%" alt="Lumen Tab: a liquid-glass new tab for Firefox">
+<img src="docs/lumen-tab-banner.svg" width="100%" alt="Lumen Tab: a liquid-glass new tab for Firefox">
 
 **A calm, liquid-glass new tab for Firefox that you can shape down to the last pixel.**
 
@@ -21,7 +21,7 @@ No accounts. No analytics. No servers. Just HTML, CSS and vanilla JavaScript.
 
 <br>
 
-<img src="docs/cards/intro.svg" width="100%" alt="Lumen Tab, a calm liquid-glass new tab. Place anything anywhere: a free canvas with a widget gallery, smart guides and easy resizing. Backgrounds that move: live scenes, videos and GIFs, or a photo, colour or gradient. Glass you can tune: frost, shine, tint, borders and corners, per widget if you like. Ten widgets: clock, weather, calendar, world clocks, timer, bookmarks and more. Now playing: what's playing on your PC, with lyrics and an audio visualiser. Private by default: everything stays in your browser, anything online is opt-in.">
+<img src="docs/cards/lumen-tab-intro.svg" width="100%" alt="Lumen Tab, a calm liquid-glass new tab. Place anything anywhere: a free canvas with a widget gallery, smart guides and easy resizing. Backgrounds that move: live scenes, videos and GIFs, or a photo, colour or gradient. Glass you can tune: frost, shine, tint, borders and corners, per widget if you like. Ten widgets: clock, weather, calendar, world clocks, timer, bookmarks and more. Now playing: what's playing on your PC, with lyrics and an audio visualiser. Private by default: everything stays in your browser, anything online is opt-in.">
 
 <br>
 
@@ -257,7 +257,7 @@ native/
 ├── install.ps1         registers the helper with Firefox
 └── uninstall.ps1
 docs/
-├── banner.svg       the header image above
+├── lumen-tab-banner.svg   the header image above
 ├── cards/           the cards in this README
 ├── make-cards.js    draws the cards (node docs/make-cards.js)
 └── screenshots/     the examples above

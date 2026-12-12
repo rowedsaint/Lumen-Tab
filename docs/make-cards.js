@@ -65,7 +65,7 @@ function example({ file, shot, pillText, title, desc, wide }) {
   fs.writeFileSync(path.join(out, file), svg(W, iy + ih + P, b, defs));
 }
 
-intro({ file: "intro.svg", pillText: "Firefox new tab", title: "Lumen Tab",
+intro({ file: "lumen-tab-intro.svg", pillText: "Firefox new tab", title: "Lumen Tab",
   desc: "a calm, liquid-glass new tab that you can shape down to the last pixel.",
   features: [
     ["Place anything anywhere", ["A free canvas with a widget gallery,", "smart guides and easy resizing."]],
