@@ -274,6 +274,7 @@ native/
 └── build-helper.ps1    packs the helper zip for a release
 docs/
 ├── lumen-tab-banner.svg   the header image above
+├── social-preview.svg     the picture GitHub shows when the repo link is shared (+ .png)
 ├── cards/           the cards in this README
 ├── make-cards.js    draws the cards (node docs/make-cards.js)
 ├── screenshots/     the examples above

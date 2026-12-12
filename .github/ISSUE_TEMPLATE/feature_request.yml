@@ -1,0 +1,24 @@
+name: Idea or feature request
+description: Suggest something new for Lumen Tab, or a way to make it better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: Describe the idea. A sketch or a screenshot of something similar is welcome.
+    validations:
+      required: true
+
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it help you?
+      description: What would you use it for? This helps find the simplest way to do it.
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else

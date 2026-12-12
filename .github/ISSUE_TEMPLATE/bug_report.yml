@@ -1,0 +1,86 @@
+name: Bug report
+description: Something in Lumen Tab doesn't work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this! The more of the questions below you can answer, the faster it can be fixed.
+
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you see, and what did you expect instead?
+      placeholder: When I drag the calendar to the right, it jumps back to the left.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to make it happen
+      description: What do you do to see the problem? Start from opening a new tab.
+      placeholder: |
+        1. Open Customise → Layout and pick Custom
+        2. Click Arrange
+        3. Drag the calendar to the right edge
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part of Lumen Tab?
+      options:
+        - Layout or arranging widgets
+        - Search bar
+        - Shortcuts
+        - Background (photo, video or live scene)
+        - Clock, weather or another widget
+        - Media player or its helper
+        - Settings panel
+        - Quick tour
+        - Something else
+    validations:
+      required: true
+
+  - type: input
+    id: lumen-version
+    attributes:
+      label: Lumen Tab version
+      description: In Firefox, open about:addons and click Lumen Tab.
+      placeholder: "1.2.0"
+    validations:
+      required: true
+
+  - type: input
+    id: firefox-version
+    attributes:
+      label: Firefox version
+      description: Menu (☰) → Help → About Firefox.
+      placeholder: "146.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows 11
+        - Windows 10
+        - macOS
+        - Linux
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or anything else
+      description: |
+        A screenshot or short screen recording helps a lot. You can drag files into this box.
+        Media player problems: what does Customise → Media → Helper say?
+        Errors: open a new tab, press Ctrl+Shift+K and copy any red lines here.

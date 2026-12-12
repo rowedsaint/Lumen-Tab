@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Media player setup help
+    url: https://github.com/rowedsaint/Lumen-Tab#-media-player
+    about: How to install the media helper on Windows, step by step.
+  - name: Privacy policy
+    url: https://github.com/rowedsaint/Lumen-Tab/blob/main/PRIVACY.md
+    about: What Lumen Tab sends where (short answer - nothing, unless you turn it on).

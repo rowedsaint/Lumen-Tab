@@ -1,6 +1,8 @@
 # Firefox Add-ons listing
 
-Ready-to-paste text for each field of the Lumen Tab listing on addons.mozilla.org. Copy everything **between** the lines into the matching box. If you change the listing on AMO, update it here too, so the next person finds the current text.
+The text of the Lumen Tab listing on addons.mozilla.org, field by field, as it was entered for 1.2.0. Copy what's inside each grey block into the matching box. If you change the listing on AMO, change it here too, so this stays the current version.
+
+Most fields are on the add-on's **Edit Product Page** (Developer Hub → My Add-ons → Lumen Tab).
 
 ## Name
 
@@ -22,35 +24,43 @@ A calm, liquid-glass new tab you can shape down to the last pixel: themes, a fre
 
 ## Description
 
+AMO's description box takes a limited set of Markdown: bold, italic, links, lists and quotes, but no headings or HTML. That's why the section titles are bold lines.
+
 ```
-Lumen Tab replaces Firefox's new tab with a page where your clock, widgets, search bar and shortcuts float on frosted glass. Pick one of thirteen arrangements, or place every widget yourself, like icons on a phone's home screen.
+**Make every new tab feel calm.**
 
-The first time you open a new tab, a one-minute tour shows you around and lets you pick a look to start with.
+Lumen Tab replaces Firefox's new tab with a page of frosted glass: your clock, widgets, search bar and shortcuts float over a background you choose. Keep it minimal, or shape it down to the last pixel. A one-minute tour shows you around the first time.
 
-<b>Place anything anywhere</b>
-• A free canvas with a widget gallery, smart guides and resizing from the corners
-• Undo and redo with Ctrl+Z while you arrange
-• Or choose a ready-made layout: Centered, Bento, Lock screen, Dock and more
+**Place anything anywhere**
 
-<b>Backgrounds that move</b>
-• Live scenes, videos and GIFs, or a photo, colour or gradient
-• Day and night looks that switch by themselves
+- Drag widgets wherever you like on a **free canvas**, with smart guides that snap things into line
+- Resize from the corners, and undo any move with **Ctrl+Z**
+- Prefer something ready-made? Pick from **13 layouts** like Bento, Dock and Lock screen
 
-<b>Glass you can tune</b>
-• Frost, shine, tint, borders and corners, for every widget or just one
-• Themes, fonts, your own tab title and tab icon
+**Backgrounds that move**
 
-<b>Widgets</b>
-• Clock, weather, calendar, world clocks, focus timer, bookmarks, most visited and recently closed tabs
-• A media player for what's playing on your PC, with lyrics and an audio visualiser (Windows, needs a small free helper: https://github.com/rowedsaint/Lumen-Tab#-media-player)
+- **Live animated scenes**, videos and GIFs, or your own photo, a colour or a gradient
+- Day and night looks that switch by themselves
 
-<b>Private by default</b>
-• No accounts, no analytics, no ads
-• Settings and images stay in your browser
-• Weather, search suggestions and lyrics are off until you turn them on, and Firefox asks first
-• Fewer animations with one switch, or automatically when Windows' animations are off
+**Glass, your way**
 
-Lumen Tab is open source (MIT): https://github.com/rowedsaint/Lumen-Tab
+- Tune the **frost, shine, tint, borders and corners**, for every widget or just one
+- Themes, fonts, your own tab title and icon
+
+**Everything at a glance**
+
+- Clock, weather, calendar, world clocks and a focus timer
+- Bookmarks, most visited sites and recently closed tabs
+- A **media player** for what's playing on your PC, with lyrics and a live visualiser _(Windows, with a small free helper)_
+
+**Private by design**
+
+- No accounts, no ads, no analytics
+- Your settings and images **never leave your browser**
+- Weather, search suggestions and lyrics stay **off until you switch them on**
+- Fewer animations with one switch, for comfort or a lighter load on your PC
+
+> Lumen Tab is free and open source. Found a bug or have an idea? [Come say hi on GitHub](https://github.com/rowedsaint/Lumen-Tab).
 ```
 
 ## Categories
@@ -58,23 +68,42 @@ Lumen Tab is open source (MIT): https://github.com/rowedsaint/Lumen-Tab
 - Appearance
 - Tabs
 
+## Tags (Additional Details)
+
+AMO only offers tags from a fixed list. Pick any of these it shows: **productivity**, **tab**, **privacy**.
+
+## Homepage (Additional Details)
+
+```
+https://github.com/rowedsaint/Lumen-Tab
+```
+
 ## Support
 
 - **Support website:** `https://github.com/rowedsaint/Lumen-Tab/issues`
-- **Homepage:** `https://github.com/rowedsaint/Lumen-Tab`
-- **Support email:** leave empty, or use an address you don't mind being public.
+- **Support email:** left empty, so no address is public.
 
 ## License
 
 MIT License
 
-## Privacy policy
+## Developer comments (Technical Details)
 
-Tick *This add-on has a privacy policy* and paste the whole text of [PRIVACY.md](../../PRIVACY.md).
+Shown on the public listing page, under the description.
 
-## Screenshots
+```
+The media player is optional and needs a small free helper on Windows, because Firefox extensions can't see other apps by themselves. Open a new tab, go to Customise → Media, and follow the steps there (download, one command, done). The helper never connects to the internet.
 
-Upload the files in [screenshots/](screenshots/) in this order, with these captions:
+Found a bug or have an idea? Please open an issue on GitHub instead of leaving it in a review, so I can reply and fix it.
+```
+
+## Icon (Images)
+
+Upload [icon-128.png](icon-128.png). AMO can't use the extension's SVG icon for the listing, so it needs this PNG copy of `src/icons/icon.svg`.
+
+## Screenshots (Images)
+
+Upload the files in [screenshots/](screenshots/) in this order, with these captions. Some are cropped to AMO's 1.6:1 shape; the ones with widgets at the edges are left whole.
 
 1. `1-custom-canvas.jpg`: Place every widget yourself on a free canvas
 2. `2-arrange-gallery.jpg`: Add widgets from the gallery and resize them from the corners
@@ -84,7 +113,13 @@ Upload the files in [screenshots/](screenshots/) in this order, with these capti
 6. `6-wallpaper-dock-weather.jpg`: Your own wallpaper, weather and a shortcut dock
 7. `7-greeting-beam.jpg`: A personal greeting and the search bar's light beam
 
+## Privacy policy
+
+Tick *This add-on has a privacy policy*. AMO's privacy box doesn't show Markdown, so paste a plain-text version of [PRIVACY.md](../../PRIVACY.md): no table or `**`, section titles in capitals, and each table row as a bullet ("Shortcut icons: the website address of each shortcut is sent to DuckDuckGo's icon service..."). Keep the content the same as PRIVACY.md.
+
 ## Notes to reviewer (only Mozilla sees these)
+
+Asked when uploading a version.
 
 ```
 Plain HTML, CSS and JavaScript with no build step, no bundler and no minification: the uploaded files are the same as src/ in https://github.com/rowedsaint/Lumen-Tab.
@@ -99,6 +134,10 @@ The innerHTML warnings from the linter are fixed markup, numbers the code makes 
 
 To test the media player without the helper, open a new tab, Customise > Widgets > Media player: it shows the setup steps.
 ```
+
+## Source code question
+
+"Do you need to submit source code?" → **No**. The zip is the readable code from `src/`.
 
 ## Version notes (release notes for 1.2.0)
 
