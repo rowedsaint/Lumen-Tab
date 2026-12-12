@@ -6,9 +6,13 @@
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 
-# The helper only answers the extension whose id is in src/manifest.json.
-$extManifest = Get-Content (Join-Path $here '..\src\manifest.json') -Raw | ConvertFrom-Json
-$extId = $extManifest.browser_specific_settings.gecko.id
+# The helper only answers one extension: the id in src/manifest.json when this
+# runs from the source code, otherwise the official Lumen Tab from Firefox Add-ons.
+$extId = 'lumen-tab@rowedsaint'
+$srcManifest = Join-Path $here '..\src\manifest.json'
+if (Test-Path $srcManifest) {
+  $extId = (Get-Content $srcManifest -Raw | ConvertFrom-Json).browser_specific_settings.gecko.id
+}
 
 $hostManifest = [ordered]@{
   name               = 'lumen_media'

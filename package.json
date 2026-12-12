@@ -1,12 +1,14 @@
 {
   "name": "lumen-tab",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "A fully customisable liquid-glass new tab for Firefox.",
+  "license": "MIT",
   "private": true,
   "scripts": {
     "start": "web-ext run --source-dir src",
     "lint": "web-ext lint --source-dir src",
-    "build": "web-ext build --source-dir src --overwrite-dest"
+    "build": "web-ext build --source-dir src --overwrite-dest",
+    "build:helper": "powershell -NoProfile -ExecutionPolicy Bypass -File native/build-helper.ps1"
   },
   "devDependencies": {
     "web-ext": "^8.0.0"

@@ -4,12 +4,12 @@
 
 **A calm, liquid-glass new tab for Firefox that you can shape down to the last pixel.**
 
-[![Firefox 128+](https://img.shields.io/badge/Firefox-128%2B-5b8cff?style=flat-square&logo=firefoxbrowser&logoColor=white)](https://www.mozilla.org/firefox/)
+[![Get it on Firefox Add-ons](https://img.shields.io/badge/Firefox_Add--ons-Get_Lumen_Tab-5b8cff?style=flat-square&logo=firefoxbrowser&logoColor=white)](https://addons.mozilla.org/firefox/addon/lumen-tab/)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-8e7cf0?style=flat-square)](src/manifest.json)
-[![No tracking](https://img.shields.io/badge/tracking-none-c77de0?style=flat-square)](#-privacy)
-[![Zero dependencies](https://img.shields.io/badge/runtime_deps-0-ff7ac6?style=flat-square)](package.json)
+[![No tracking](https://img.shields.io/badge/tracking-none-c77de0?style=flat-square)](PRIVACY.md)
+[![MIT license](https://img.shields.io/badge/license-MIT-ff7ac6?style=flat-square)](LICENSE)
 
-[Examples](#-examples) · [Custom layout](#-custom-layout) · [Customise](#-customise) · [Install](#-install) · [Media player](#-media-player) · [Development](#-development) · [Privacy](#-privacy)
+[Examples](#-examples) · [Custom layout](#-custom-layout) · [Customise](#-customise) · [Install](#-install) · [Media player](#-media-player) · [Development](#-development) · [Privacy](#-privacy) · [License](#-license)
 
 </div>
 
@@ -190,17 +190,24 @@ Every key can be **rebound** or turned off in the Keys tab. Press <kbd>?</kbd> t
 
 ## 🚀 Install
 
-### From source (temporary)
+### From Firefox Add-ons (recommended)
+
+1. Open [Lumen Tab on Firefox Add-ons](https://addons.mozilla.org/firefox/addon/lumen-tab/) and click **Add to Firefox**.
+2. Open a new tab. It offers a one-minute tour and lets you pick a look to start with (you can replay the tour any time from Customise → General).
+
+It updates by itself. Lumen Tab needs Firefox 128 or newer. For the media player, also install the [helper](#-media-player).
+
+### From source (for developers)
 
 1. Download or clone this repo:
    ```bash
    git clone https://github.com/rowedsaint/Lumen-Tab.git
    ```
 2. In Firefox, open `about:debugging` → **This Firefox** → **Load Temporary Add-on…**
-3. Pick `src/manifest.json`. Open a new tab and enjoy.
+3. Pick `src/manifest.json`.
 
 > [!NOTE]
-> Temporary add-ons are removed when Firefox restarts. For a permanent install, build and sign your own copy (see [Building a signed copy](#building-a-signed-copy)). Lumen Tab needs Firefox 128 or newer.
+> Temporary add-ons are removed when Firefox restarts, and they keep their own settings, separate from the Add-ons version. To work on the code, see [Development](#-development).
 
 <br>
 
@@ -208,17 +215,20 @@ Every key can be **rebound** or turned off in the Keys tab. Press <kbd>?</kbd> t
 
 The player shows and controls whatever Windows' own media controls see: Spotify, Apple Music, YouTube or SoundCloud in a browser tab, and other apps. A browser extension can't reach those apps by itself, so Lumen Tab comes with a small helper that runs on your PC. It uses Windows' built-in PowerShell, so there's nothing else to install.
 
-1. Run this once from the repo folder:
+1. Download **[lumen-tab-helper.zip](https://github.com/rowedsaint/Lumen-Tab/releases/latest/download/lumen-tab-helper.zip)** from the latest release and unzip it somewhere it can stay.
+2. Open PowerShell in that folder (Shift + right-click → *Open PowerShell window here*) and run:
    ```powershell
    powershell -ExecutionPolicy Bypass -File native\install.ps1
    ```
-2. In Lumen Tab, turn on **Customise → Widgets → Media player**. Firefox asks to let Lumen Tab talk to other programs on your computer; allow it.
-3. Play something. **Helper** in the player settings should say *Connected*.
+3. In Lumen Tab, turn on **Customise → Widgets → Media player**. Firefox asks to let Lumen Tab talk to other programs on your computer; allow it.
+4. Play something. **Helper** in the player settings should say *Connected*.
 
-To remove it, run `native\uninstall.ps1` the same way. If you move the repo folder, run the installer again. The helper was renamed along with the project (from `frosted_media` to `lumen_media`), so if you set it up before that, run the installer once more; it also tidies away the old one.
+You don't have to remember this: while the helper is missing, the player says so, and clicking it opens these steps with a Copy button and a *Try again* button.
+
+To remove it, run `native\uninstall.ps1` the same way. If you move the folder, run the installer again. The helper was renamed along with the project (from `frosted_media` to `lumen_media`), so if you set it up before that, run the installer once more; it also tidies away the old one.
 
 > [!NOTE]
-> The helper is Windows-only for now. It only answers this extension (the id in `src/manifest.json`; if you change it, run the installer again), sends nothing over the network, and only runs while a new tab with the player is open.
+> The helper is Windows-only for now. It only answers Lumen Tab, sends nothing over the network, and only runs while a new tab with the player is open. Running from the source code? Run the installer from the repo folder instead: it then uses the id in `src/manifest.json`, so it answers your copy (run it again if you change the id).
 >
 > The **visualiser** listens to what your PC is playing (Windows' loopback of the speaker output, not the microphone). Only while it's switched on and a new tab is on screen, the helper turns the sound into 48 volume levels and sends just those numbers to the page; no audio is kept or sent anywhere.
 
@@ -233,7 +243,10 @@ npm install        # install web-ext
 npm start          # launch Firefox with Lumen Tab loaded, live-reloads on save
 npm run lint       # check the extension for problems
 npm run build      # package a .zip into web-ext-artifacts/
+npm run build:helper  # pack the media helper into web-ext-artifacts/lumen-tab-helper.zip (Windows)
 ```
+
+Publishing a new version is written down step by step in [docs/RELEASING.md](docs/RELEASING.md), and what changed in each version is in [CHANGELOG.md](CHANGELOG.md).
 
 <details>
 <summary><b>Project layout</b></summary>
@@ -245,6 +258,7 @@ src/
 ├── style.css        the liquid-glass look, the panel and all animations
 ├── newtab.js        the core: settings, layout, arranging, search, shortcuts, player
 ├── canvas.js        the Custom arrangement and the widget gallery
+├── tour.js          the quick tour for first-timers
 ├── widgets.js       calendar, world clocks, timer, recently closed, keyboard shortcuts
 ├── extras.js        day & night looks, bookmarks, most visited
 ├── motion.js        video, animated image and live-scene backgrounds
@@ -255,27 +269,30 @@ native/
 ├── LumenAudio.cs       sound levels for the visualiser (compiled by the helper)
 ├── lumen_media.bat     how Firefox starts it
 ├── install.ps1         registers the helper with Firefox
-└── uninstall.ps1
+├── uninstall.ps1
+└── build-helper.ps1    packs the helper zip for a release
 docs/
 ├── lumen-tab-banner.svg   the header image above
 ├── cards/           the cards in this README
 ├── make-cards.js    draws the cards (node docs/make-cards.js)
-└── screenshots/     the examples above
+├── screenshots/     the examples above
+└── RELEASING.md     how to publish a new version
+PRIVACY.md           the privacy policy (also on Firefox Add-ons)
+CHANGELOG.md         what changed in each version
+CONTRIBUTING.md      how to help, and how to make your own copy
 ```
 
 </details>
 
-### Building a signed copy
+### Making your own copy
 
-1. Change the `id` in `src/manifest.json` from `frosted@example.com` to something unique, like `lumentab@yourname`. (Your settings belong to the id, so a new one starts fresh: export them first.)
-2. Run `npm run build`.
-3. Upload the zip from `web-ext-artifacts/` at [addons.mozilla.org/developers](https://addons.mozilla.org/developers/). Choose **On your own** to get a signed `.xpi` just for you, or **On this site** to list it publicly.
+Lumen Tab is open source under the [MIT license](LICENSE), so you're welcome to fork it. To install your fork permanently or publish it, first give it its own `id` in `src/manifest.json` (Firefox Add-ons only accepts each id once), plus its own name and icon if you share it, so people don't mistake it for the official Lumen Tab. Then run `npm run build` and upload the zip at [addons.mozilla.org/developers](https://addons.mozilla.org/developers/): **On your own** gives you a signed `.xpi` just for you, **On this site** lists it publicly. More in [CONTRIBUTING.md](CONTRIBUTING.md#making-your-own-copy).
 
 <br>
 
 ## 🔒 Privacy
 
-Lumen Tab collects **nothing**. Everything online is **off by default** and asks first.
+Lumen Tab collects **nothing**. Everything online is **off by default** and asks first. The full [privacy policy](PRIVACY.md) is the same one shown on Firefox Add-ons.
 
 - Settings and uploaded images live only in your browser via `browser.storage.local`; videos and animated images are kept in the browser's IndexedDB. They are not part of an export.
 - Network requests: shortcut icons (from DuckDuckGo's icon service) and any image link you paste yourself, for a background or a tab icon.
@@ -297,14 +314,13 @@ Lumen Tab collects **nothing**. Everything online is **off by default** and asks
 
 ## 🤝 Contributing
 
-Ideas, bug reports and pull requests are very welcome.
+Ideas, bug reports and pull requests are very welcome. Found a bug or want a feature? [Open an issue](https://github.com/rowedsaint/Lumen-Tab/issues). Want to change the code? [CONTRIBUTING.md](CONTRIBUTING.md) explains how.
 
-1. Fork the repo and create a branch: `git checkout -b my-idea`
-2. Run `npm start` and make your changes
-3. Run `npm run lint` before committing
-4. Open a pull request describing what you changed and why
+<br>
 
-Found a bug or want a feature? [Open an issue](https://github.com/rowedsaint/Lumen-Tab/issues).
+## 📄 License
+
+[MIT](LICENSE): use it, change it, share it. Please give a fork its own name, so it isn't mistaken for the official Lumen Tab.
 
 ---
 
