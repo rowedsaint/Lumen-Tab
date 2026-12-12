@@ -1,16 +1,16 @@
-// Frosted audio levels: listens to what this PC is playing (WASAPI loopback on
+// Lumen Tab audio levels: listens to what this PC is playing (WASAPI loopback on
 // the default output device) and turns the last ~21 ms into frequency bands for
 // the visualiser. Nothing is recorded or stored: only the band levels leave
 // this class, and only while the new tab asks for them.
 //
-// Compiled at run time by frosted_media.ps1 (Add-Type), so there is no binary
+// Compiled at run time by lumen_media.ps1 (Add-Type), so there is no binary
 // to ship.
 
 using System;
 using System.Runtime.InteropServices;
 using System.Threading;
 
-namespace Frosted {
+namespace Lumen {
 
 [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
 class MMDeviceEnumeratorCom { }
@@ -68,7 +68,7 @@ public static class Audio {
   public static void Start() {
     if (running) return;
     running = true;
-    thread = new Thread(Run) { IsBackground = true, Name = "Frosted audio" };
+    thread = new Thread(Run) { IsBackground = true, Name = "Lumen Tab audio" };
     thread.SetApartmentState(ApartmentState.MTA);
     thread.Start();
   }

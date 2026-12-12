@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Frosted – Glass New Tab",
+  "name": "Lumen Tab – Glass New Tab",
   "version": "1.1.0",
   "description": "A beautiful, fully customisable new tab for Firefox with a frosted liquid-glass look. Themes and profiles, a clock, weather, calendar, timers, a media player with visualiser, shortcut folders and free arrangement.",
   "icons": {
@@ -42,5 +42,5 @@
       }
     }
   },
-  "short_name": "Frosted"
+  "short_name": "Lumen Tab"
 }

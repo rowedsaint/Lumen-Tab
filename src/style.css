@@ -136,13 +136,15 @@ a { color: inherit; }
 /* the search box and player sit inside full-width rows, so they scale themselves */
 #search, #player { scale: var(--ws, 1); }
 
-/* resize handles in Arrange mode: right edge, bottom edge, corner. They stay the same size however big the widget is */
+/* resize handles in Arrange mode: top right and bottom left corners (top left has the ⊖ badge). They stay the same size however big the widget is */
 .rs-handle {
   position: absolute; z-index: 5; background: #fff; box-shadow: 0 0 0 2.5px rgb(10 132 255 / .9), 0 2px 8px rgb(0 0 0 / .35);
   pointer-events: auto; touch-action: none; scale: calc(1 / var(--ws, 1));
   transition: transform .2s var(--ease-out), opacity .2s;
 }
 .rs-handle[data-dir="se"] { right: -8px; bottom: -8px; width: 16px; height: 16px; border-radius: 50%; cursor: nwse-resize; }
+.rs-handle[data-dir="ne"] { right: -8px; top: -8px; width: 16px; height: 16px; border-radius: 50%; cursor: nesw-resize; }
+.rs-handle[data-dir="sw"] { left: -8px; bottom: -8px; width: 16px; height: 16px; border-radius: 50%; cursor: nesw-resize; }
 .rs-handle[data-dir="e"] { right: -4px; top: calc(50% - 14px); width: 8px; height: 28px; border-radius: 4px; cursor: ew-resize; }
 .rs-handle[data-dir="s"] { bottom: -4px; left: calc(50% - 14px); width: 28px; height: 8px; border-radius: 4px; cursor: ns-resize; }
 .rs-handle:hover { transform: scale(1.25); }
@@ -152,6 +154,10 @@ a { color: inherit; }
 #arrange-bar .btn { white-space: nowrap; }
 :where(:root[data-arranging] #stage .drag-target) { position: relative; }   /* zero weight: fixed/absolute layouts keep theirs */
 .drag-target.sizing { outline: 2px dashed rgb(10 132 255 / .9); outline-offset: 4px; }
+/* while a corner is dragged the size follows the pointer exactly: no easing behind it */
+.drag-target.sizing, .drag-target.sizing * { transition: none !important; }
+/* arranging moves things, it never selects text: not on the widgets, not anywhere the pointer passes */
+:root[data-arranging], :root[data-arranging] * { -webkit-user-select: none; user-select: none; }
 .size-blocked { animation: blocked .45s ease; }
 @keyframes blocked { 30% { outline: 2px solid #ff453a; outline-offset: 4px; } }
 .widget.settling { transition: transform .5s var(--ease-out) !important; }
@@ -292,10 +298,11 @@ a { color: inherit; }
   flex-direction: column; max-width: none; max-height: calc(100vh - 160px); overflow: hidden auto;
 }
 :root[data-layout="dock"][data-dock="right"] #shortcuts { left: auto; right: 18px; }
-:root[data-layout="dock"] .sc { padding: 6px; flex: none; }
-:root[data-layout="dock"] .sc span { display: none; }
-:root[data-layout="dock"] .sc img, :root[data-layout="dock"] .sc .letter { width: 42px; height: 42px; border-radius: 12px; }
-:root[data-layout="dock"] .sc:hover { transform: scale(1.1); }
+/* a dock tile: the Dock arrangement, or a dock on the Custom canvas */
+:root[data-sc-dock="on"] .sc { padding: 6px; flex: none; }
+:root[data-sc-dock="on"] .sc span { display: none; }
+:root[data-sc-dock="on"] .sc img, :root[data-sc-dock="on"] .sc .letter { width: 42px; height: 42px; border-radius: 12px; }
+:root[data-sc-dock="on"] .sc:hover { transform: scale(1.1); }
 
 /* ---------- Clock ---------- */
 #clock-card {
@@ -578,7 +585,7 @@ button.sc { border: 0; font: inherit; cursor: pointer; }
 }
 .sc .sc-stack .letter { background: rgb(255 255 255 / .85); font-size: 7px; line-height: 1; }
 :root[data-text="dark"] .sc-stack { background: rgb(0 0 0 / .08); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .1); }
-:root[data-layout="dock"] .sc-stack { width: 42px; height: 42px; border-radius: 12px; padding: 6px; }
+:root[data-sc-dock="on"] .sc-stack { width: 42px; height: 42px; border-radius: 12px; padding: 6px; }
 #folder-pop.glass {
   position: fixed; z-index: 30; padding: 12px; width: max-content; max-width: min(460px, calc(100vw - 24px));
   --glass-alpha: .24; --glass-blur: 36px;
@@ -594,7 +601,7 @@ button.sc { border: 0; font: inherit; cursor: pointer; }
 .sc span { font-size: 13px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :root[data-labels="off"] .sc span { display: none; }
 :root[data-labels="off"] .sc { width: 68px; padding: 14px 8px; }
-:root[data-layout="dock"] .sc { width: auto; padding: 6px; }
+:root[data-sc-dock="on"] .sc { width: auto; padding: 6px; }
 
 /* ---------- Media player ---------- */
 /* wrap: takes a full row of the page (or a corner); box: hugs the card so the glow can sit behind it */
@@ -1333,9 +1340,9 @@ input[type=range]::-webkit-slider-thumb {
   :root[data-layout="corners"] #greeting-card { grid-area: clock; }
   :root[data-layout="corners"] #weather { justify-self: start; }
 }
-@media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; animation: none !important; }
-}
+/* Reduced motion (General → Animations, or the system asking for it): nothing fades, glides or loops */
+:root[data-reduce] *, :root[data-reduce] *::before, :root[data-reduce] *::after { transition: none !important; animation: none !important; }
+:root[data-reduce] { scroll-behavior: auto; }
 
 /* ---------- bookmarks widget ---------- */
 #bookmarks { padding: 12px 10px 10px; width: 300px; }
@@ -1373,6 +1380,15 @@ input[type=range]::-webkit-slider-thumb {
 :root[data-layout="custom"] #stage > .widget { position: absolute; left: 0; top: 0; margin: 0; pointer-events: auto; }
 :root[data-layout="custom"] :is(#search-wrap, #player-wrap) { width: calc(min(760px, 92vw) / var(--scale)); }
 :root[data-layout="custom"] #shortcuts { width: max-content; max-width: calc(92vw / var(--scale)); }
+/* or a dock, placed like any other widget: one glass bar, side to side or top to bottom */
+:root[data-layout="custom"][data-sc-dock="on"] #shortcuts {
+  display: flex; flex-wrap: nowrap; gap: 4px; padding: 10px; border-radius: calc(var(--radius) + 6px);
+  overflow: auto; scrollbar-width: none;
+}
+:root[data-arranging][data-sc-dock="on"] #shortcuts { overflow: visible; }   /* room for the handles */
+:root[data-layout="custom"][data-canvas-dock="column"] #shortcuts {
+  flex-direction: column; max-width: none; max-height: calc((100vh - 48px) / var(--scale));
+}
 /* the small cards keep the width they have beside the main column (a stretched box still wins) */
 :root[data-layout="custom"] :is(#weather, #calendar, #worldclock, #timer, #recent, #bookmarks) { width: 272px; min-width: 0; max-width: none; }
 

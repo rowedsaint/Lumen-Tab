@@ -66,7 +66,7 @@ function videoEl() {
   }
   return bgVideo;
 }
-const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const reduceMotion = () => lessMotion();   // General → Animations, or the system setting
 function playVideo() {
   if (!bgVideo || S.bgType !== "video" || document.hidden || reduceMotion()) return;
   bgVideo.play().catch(() => {});
@@ -361,3 +361,21 @@ addBindings([
   ["live-c", "liveC", applyBackground],
 ]);
 addSegments([["live-scene", "liveScene", applyBackground]]);
+
+/* ---------------- General → Animations ---------------- */
+// Reduced: CSS motion off (see :root[data-reduce] in style.css), the live scene holds one frame,
+// a background video waits on its first frame, and the analog second hand ticks instead of sweeping.
+let motionShown = null;
+function applyMotion() {
+  const less = lessMotion();
+  if (less === motionShown) return;   // (runs on every settings sync: only act on a real change)
+  motionShown = less;
+  if (less) root.dataset.reduce = ""; else delete root.dataset.reduce;
+  if (less) bgVideo?.pause(); else playVideo();
+  if (S.bgType === "live" && live) { cancelAnimationFrame(live.raf); live.last = 0; live.raf = requestAnimationFrame(liveFrame); }   // one more frame (or keep going)
+  applyTab();   // the tab title's animation
+  if (!sweepRaf) sweep();
+}
+addSegments([["animations", "animations", applyMotion]]);
+systemReduce.addEventListener("change", applyMotion);   // Windows' "Animation effects" switched while the tab is open
+onSync.push(applyMotion);   // on start (before the page is revealed), when another tab changes it, or on import

@@ -68,6 +68,7 @@ const DEFAULTS = {
 
   layout: "center",       // center | left | right | corners | dock | orbit | split | sidebar
   dockPos: "bottom",      // bottom | top | left | right
+  canvasDock: "off",      // Custom only: shortcuts as tiles (off), or a dock: "row" (horizontal) | "column" (vertical)
   sidebarSide: "left",
   sidePlace: "auto",      // small widgets: auto (beside when crowded), side (always beside), below
   orbitSize: 38,          // radius, % of the shorter screen side
@@ -80,6 +81,7 @@ const DEFAULTS = {
   scale: 100,
   vPos: 26,
   gearAutoHide: false,
+  animations: "auto",     // auto (follow the system) | full | reduced
 
   tabTitle: "",            // empty = "New Tab"; may use {time} {date} {greeting}
   tabFont: "normal",       // key of TAB_FONTS
@@ -258,7 +260,7 @@ let lastBgChange = 0;
 function crossfadeBackground(bg) {
   const now = Date.now(), quiet = now - lastBgChange > 400;
   lastBgChange = now;
-  if (!quiet || !("ready" in root.dataset) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!quiet || calm()) return;
   if (["video", "live"].includes(root.dataset.bg) || ["video", "live"].includes(S.bgType)) return;   // those fade in on their own
   if (getComputedStyle(bg).display === "none") return;
   const old = bg.cloneNode(false);
@@ -355,8 +357,11 @@ function fontStack(key) {
   return (FONTS[key] || FONTS.system)[1];
 }
 
+// Reduced motion: picked in General → Animations, or (on Auto) asked for by the system.
+const systemReduce = matchMedia("(prefers-reduced-motion: reduce)");
+const lessMotion = () => S.animations === "reduced" || (S.animations !== "full" && systemReduce.matches);
 // Some motion only makes sense once the page is up, and never with reduced motion.
-const calm = () => !("ready" in root.dataset) || matchMedia("(prefers-reduced-motion: reduce)").matches;
+const calm = () => !("ready" in root.dataset) || lessMotion();
 
 // Move elements, then glide each one from where it was to where it ended up.
 function flipMove(els, change, scale = 1) {
@@ -549,6 +554,7 @@ function settle(els) {   // glide to the new spot instead of jumping
   els.forEach(el => el.classList.add("settling"));
   setTimeout(() => els.forEach(el => el.classList.remove("settling")), 520);
 }
+const RESIZE_CORNERS = ["ne", "sw"];   // top right and bottom left; the top left corner has the ⊖ badge
 function setArranging(on) {
   if (on) togglePanel(false);
   if (on) root.dataset.arranging = ""; else delete root.dataset.arranging;
@@ -557,12 +563,74 @@ function setArranging(on) {
     el.classList.toggle("drag-target", on);
     el.querySelectorAll(":scope > :is(.rs-handle, .rm-badge)").forEach(h => h.remove());
     if (on) el.insertAdjacentHTML("beforeend",
-      '<span class="rs-handle" data-dir="se" title="Drag any way to resize · Shift keeps the shape · double-click to reset" aria-hidden="true"></span>' +
+      RESIZE_CORNERS.map(d => `<span class="rs-handle" data-dir="${d}" title="Drag any way to resize · Shift keeps the shape · double-click to reset" aria-hidden="true"></span>`).join("") +
       '<button type="button" class="rm-badge" title="Remove from the page" aria-label="Remove"></button>');
   });
   if (!on) closeGallery();
   else placeArrangeBar(otherRects(null));   // out of the way of widgets at the top
 }
+
+/* ---------------- undo / redo for arranging ----------------
+   Ctrl+Z (⌘Z) takes back the last move, resize, nudge, size or removal; Ctrl+Shift+Z or Ctrl+Y redoes it.
+   Each step keeps where everything was before it: the arrangement, spots, offsets, sizes and boxes. */
+const arrangeState = () => structuredClone({ layout: S.layout, canvas: S.canvas, offsets: S.offsets, sizes: S.sizes, boxes: S.boxes });
+const arrangePast = [], arrangeFuture = [];
+let lastStep = null;
+// before: the state from before the change (taken now if left out). Steps of one group close together
+// (a slider being dragged, arrow-key nudges) count as one, so a single Ctrl+Z takes back the whole lot.
+function rememberArrange(label, before = arrangeState(), group = null) {
+  const now = Date.now();
+  if (group && lastStep?.group === group && now - lastStep.at < 1200 && arrangePast.at(-1) === lastStep.entry) { lastStep.at = now; return; }
+  const entry = { label, state: before };
+  arrangePast.push(entry);
+  if (arrangePast.length > 80) arrangePast.shift();
+  arrangeFuture.length = 0;
+  lastStep = { group, at: now, entry };
+}
+// a step that has its own way back (taking a widget off the page asks for permissions on the way back)
+function rememberAction(label, undo) {
+  const entry = { label, undo, done: false };
+  arrangePast.push(entry);
+  arrangeFuture.length = 0;
+  lastStep = null;
+  return entry;
+}
+function restoreArrange(st) {
+  Object.assign(S, structuredClone(st));
+  save(); applyLayout(); renderSizeList(); syncSegments();
+}
+async function undoArrange() {
+  const entry = arrangePast.pop();
+  lastStep = null;
+  if (!entry) return showToast("Nothing to undo");
+  if (entry.undo) {   // (if its toast's Undo already ran, go on to the step before it)
+    if (entry.done) return undoArrange();
+    entry.done = true;
+    await entry.undo();
+    return showToast(`Undone: ${entry.label}`);
+  }
+  arrangeFuture.push({ label: entry.label, state: arrangeState() });
+  restoreArrange(entry.state);
+  showToast(`Undone: ${entry.label}`, "Redo", redoArrange);
+}
+function redoArrange() {
+  const entry = arrangeFuture.pop();
+  lastStep = null;
+  if (!entry) return showToast("Nothing to redo");
+  arrangePast.push({ label: entry.label, state: arrangeState() });
+  restoreArrange(entry.state);
+  showToast(`Redone: ${entry.label}`, "Undo", undoArrange);
+}
+document.addEventListener("keydown", e => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  const k = e.key.toLowerCase(), redo = (k === "z" && e.shiftKey) || (k === "y" && !e.shiftKey);
+  if (k !== "z" && k !== "y") return;
+  // text you're typing keeps the browser's own undo
+  if (e.target.closest?.('textarea, [contenteditable], input:not([type="range"], [type="checkbox"], [type="color"], [type="button"])')) return;
+  if (redo ? !arrangeFuture.length : !arrangePast.length) return;
+  e.preventDefault();
+  redo ? redoArrange() : undoArrange();
+});
 
 /* ---------------- free size ----------------
    Each widget's box can be stretched on its own: width and height, in CSS px.
@@ -596,7 +664,7 @@ function edgeRate(el, axis) {
   return axis === "x" ? { base, edge: r0.right, rate: (r1.right - r0.right) / 40 } : { base, edge: r0.bottom, rate: (r1.bottom - r0.bottom) / 40 };
 }
 
-/* One handle, any shape. Drag the corner:
+/* Two handles (top right, bottom left), any shape. Drag a corner:
    - sideways: wider (or narrower), the contents stay their size
    - down: taller
    - outwards both ways: the whole widget, contents too, grows
@@ -618,7 +686,10 @@ function applySizeState(s, W, H) {
   const st = sizeState(s, W, H);
   setSize(s.name, st.z);
   setBox(s.name, st.w, st.h);
-  if (s.pin) canvasPin(s.name, ...s.pin);   // on the canvas it grows from its top left corner
+  if (s.pin) {   // on the canvas the opposite corner stays put
+    const t = canvasTarget(s.name), r = t && visualRect(s.name, t);
+    if (r) canvasPin(s.name, s.west ? s.pin[0] - (r.right - r.left) : s.pin[0], s.north ? s.pin[1] - (r.bottom - r.top) : s.pin[1]);
+  }
   return st;
 }
 document.addEventListener("pointerdown", e => {
@@ -628,6 +699,8 @@ document.addEventListener("pointerdown", e => {
   e.stopImmediatePropagation();   // a resize, not a move
   const target = handle.parentElement;
   const name = Object.keys(DRAG_TARGETS).find(n => target.matches(DRAG_TARGETS[n]));
+  const west = handle.dataset.dir.includes("w"), north = handle.dataset.dir.includes("n");   // which edges the pointer moves
+  const before = arrangeState();   // for Ctrl+Z
   enterCustom();   // on the free canvas the others stay exactly where they are
   const r = target.getBoundingClientRect(), z0 = sizeOf(name), k = S.scale / 100;
   // how far the right/bottom edge moves per px of width/height: 1 when the left edge stays put, ½ when centred
@@ -638,10 +711,11 @@ document.addEventListener("pointerdown", e => {
   const nat = target.getBoundingClientRect();
   if (box) setBox(name, ...box);
   let ax = Math.min(1, Math.max(.4, ex.rate / (k * z0) || 1)), ay = Math.min(1, Math.max(.4, ey.rate / (k * z0) || 1));
-  const vr = visualRect(name, target), pin = S.layout === "custom" ? [vr.left, vr.top] : null;
+  const vr = visualRect(name, target), pin = S.layout === "custom" ? [west ? vr.right : vr.left, north ? vr.bottom : vr.top] : null;
   if (pin) ax = ay = 1;
   sizing = {
-    name, el: target, pin, sx: e.clientX, sy: e.clientY, z0, W0: r.width, H0: r.height, Wn: Math.min(r.width, nat.width) || r.width, Hn: Math.min(r.height, nat.height) || r.height, R0: r.right, B0: r.bottom, ax, ay,
+    name, el: target, pin, west, north, before, sx: e.clientX, sy: e.clientY, z0, W0: r.width, H0: r.height, Wn: Math.min(r.width, nat.width) || r.width, Hn: Math.min(r.height, nat.height) || r.height,
+    X0: west ? r.left : r.right, Y0: north ? r.top : r.bottom, ax, ay,
     lines: snapLines(name), covered: coversOthers(name), ok: [r.width, r.height],
   };
   target.setPointerCapture(e.pointerId);   // (the handle itself may have been rebuilt by the switch to Custom)
@@ -652,12 +726,14 @@ document.addEventListener("pointermove", e => {
   if (!sizing) return;
   const s = sizing;
   let gx = null, gy = null;
-  let R = s.R0 + e.clientX - s.sx, B = s.B0 + e.clientY - s.sy;
+  // where the moving edges go: left or right, top or bottom
+  let X = s.X0 + e.clientX - s.sx, Y = s.Y0 + e.clientY - s.sy;
   if (S.arrangeSnap !== e.altKey) {
-    [gx, R] = snapAxis(s.lines.xs, [R], R);
-    [gy, B] = snapAxis(s.lines.ys, [B], B);
+    [gx, X] = snapAxis(s.lines.xs, [X], X);
+    [gy, Y] = snapAxis(s.lines.ys, [Y], Y);
   }
-  let W = Math.max(30, s.W0 + (R - s.R0) / s.ax), H = Math.max(20, s.H0 + (B - s.B0) / s.ay);
+  const grewX = () => (s.west ? s.X0 - X : X - s.X0), grewY = () => (s.north ? s.Y0 - Y : Y - s.Y0);
+  let W = Math.max(30, s.W0 + grewX() / s.ax), H = Math.max(20, s.H0 + grewY() / s.ay);
   if (e.shiftKey) {   // same shape as when you started
     const f = Math.max(W / s.W0, H / s.H0);
     W = s.W0 * f; H = s.H0 * f; gx = gy = null;
@@ -667,8 +743,8 @@ document.addEventListener("pointermove", e => {
   const r = s.el.getBoundingClientRect();
   // (only along the way the pointer went: a reflow nudging the other edge isn't the user's doing)
   if (!e.shiftKey) {
-    if (Math.abs(e.clientX - s.sx) > 3) W = Math.max(30, W + (R - r.right) / s.ax);
-    if (Math.abs(e.clientY - s.sy) > 3) H = Math.max(20, H + (B - r.bottom) / s.ay);
+    if (Math.abs(e.clientX - s.sx) > 3) W = Math.max(30, W + (s.west ? r.left - X : X - r.right) / s.ax);
+    if (Math.abs(e.clientY - s.sy) > 3) H = Math.max(20, H + (s.north ? r.top - Y : Y - r.bottom) / s.ay);
     applySizeState(s, W, H);
   }
   // it may not cover another widget: back off to the biggest size between the last good one and this
@@ -698,11 +774,12 @@ document.addEventListener("pointerup", () => {
   s.el.classList.remove("sizing");
   showGuides(null, null);
   if (!s.state) return;
+  rememberArrange(`resize ${ORDER_NAMES[s.name] || s.name}`, s.before);
   S.sizes = { ...S.sizes, [s.name]: Math.round(s.state.z * 100) };
   if (S.sizes[s.name] === 100) delete S.sizes[s.name];
   S.boxes = { ...S.boxes, [s.name]: [s.state.w, s.state.h] };
   applySizes(); applyBoxes();
-  canvasRemember(s.name);   // it grew from its top left corner: keep it there
+  canvasRemember(s.name);   // keep it where it ended up
   // rounding to whole px / % can tip it a hair over a neighbour: trim it back
   for (let i = 0; i < 40 && !s.covered && coversOthers(s.name); i++) {
     const [w, h] = S.boxes[s.name];
@@ -717,6 +794,7 @@ document.addEventListener("dblclick", e => {
   if (!handle) return;
   e.stopImmediatePropagation();
   const name = Object.keys(DRAG_TARGETS).find(n => handle.parentElement.matches(DRAG_TARGETS[n]));
+  rememberArrange(`reset ${ORDER_NAMES[name] || name} size`);
   S.sizes = { ...S.sizes }; delete S.sizes[name];
   S.boxes = { ...S.boxes }; delete S.boxes[name];
   setSize(name, 1); setBox(name); save(); renderSizeList(); queueFit(); syncSegments();
@@ -725,7 +803,8 @@ document.addEventListener("dblclick", e => {
 /* ---------------- smooth size changes ----------------
    When a card changes size by itself (the time, a lyric line, a new month, a mode switch),
    it stretches to the new size instead of jumping. */
-const SMOOTH_SEL = "#clock-card, #greeting-card, #weather, #calendar, #worldclock, #timer, #recent, #bookmarks, #player, #search, #suggest";
+// (not the search bar: it animates its own width and height, and two animations at once make it twitch)
+const SMOOTH_SEL = "#clock-card, #greeting-card, #weather, #calendar, #worldclock, #timer, #recent, #bookmarks, #player, #suggest";
 const lastSize = new WeakMap();
 let lastWinResize = 0;
 addEventListener("resize", () => { lastWinResize = Date.now(); });
@@ -766,16 +845,18 @@ function renderSizeList() {
       const ws = p ? fitSize(p, want) : want;
       if (want > ws + .01) { blockedFlash(p.el); input.value = Math.floor(ws * 20) * 5; }   // snap back to what fits
       const v = +input.value;
+      rememberArrange(`${ORDER_NAMES[name]} size`, undefined, "size:" + name);   // one step per slide
       S.sizes = { ...S.sizes, [name]: v };
       if (v === 100) delete S.sizes[name];
       setSize(name, v / 100);
+      if (S.layout === "custom") layoutCanvas();   // back on its spot in the same frame, or it twitches
       showOutput(input);
       save(); queueFit();
     });
     return row;
   }));
 }
-$("#sizes-reset").addEventListener("click", () => { S.sizes = {}; S.boxes = {}; applySizes(); applyBoxes(); save(); renderSizeList(); queueFit(); });
+$("#sizes-reset").addEventListener("click", () => { rememberArrange("reset sizes"); S.sizes = {}; S.boxes = {}; applySizes(); applyBoxes(); save(); renderSizeList(); queueFit(); });
 onSync.push(renderSizeList);
 function resetOffsets(names = Object.keys(DRAG_TARGETS)) {
   settle($$("#stage > .widget"));
@@ -790,13 +871,15 @@ document.addEventListener("pointerdown", e => {
   const target = e.target.closest(".drag-target");
   if (!target) return;
   const name = Object.keys(DRAG_TARGETS).find(n => target.matches(DRAG_TARGETS[n]));
+  const before = arrangeState();   // for Ctrl+Z
   enterCustom();   // moving anything by hand makes the arrangement Custom
   const r = visualRect(name, target);
-  drag = { name, target, sx: e.clientX, sy: e.clientY, lines: snapLines(name),
+  drag = { name, target, before, sx: e.clientX, sy: e.clientY, lines: snapLines(name),
            box: { left: r.left, top: r.top, width: r.right - r.left, height: r.bottom - r.top } };
   target.setPointerCapture(e.pointerId);
   target.classList.add("dragging");
   e.preventDefault();
+  getSelection()?.removeAllRanges();   // text picked up before (or by) the press would stay highlighted
 });
 document.addEventListener("pointermove", e => {
   if (!drag) return;
@@ -867,7 +950,7 @@ function endDrag() {
   if (!drag) return;
   drag.target.classList.remove("dragging");
   showGuides(null, null);
-  if (drag.now) { canvasSettle(drag.name); save(); syncSegments(); }
+  if (drag.now) { rememberArrange(`move ${ORDER_NAMES[drag.name] || drag.name}`, drag.before); canvasSettle(drag.name); save(); syncSegments(); }
   drag = null;
 }
 document.addEventListener("pointerup", endDrag);
@@ -882,7 +965,7 @@ $("#arrange-start").addEventListener("click", () => setArranging(true));
 $("#arrange-done").addEventListener("click", () => setArranging(false));
 $("#arrange-reset").addEventListener("click", () => S.layout === "custom" ? resetCanvas() : resetOffsets());
 // Reset layout puts the default template back; for a few seconds the button offers to undo it.
-const LAYOUT_KEYS = ["layout", "order", "offsets", "canvas", "sizes", "boxes", "dockPos", "sidebarSide", "orbitSize", "sidePlace", "vPos", "scale", "shortcutAlign"];
+const LAYOUT_KEYS = ["layout", "order", "offsets", "canvas", "sizes", "boxes", "dockPos", "canvasDock", "sidebarSide", "orbitSize", "sidePlace", "vPos", "scale", "shortcutAlign"];
 const resetBtn = $("#layout-reset"), resetText = $("#layout-reset-text");
 let layoutUndo = null, undoTimer;
 function setLayout(values) {
@@ -911,12 +994,15 @@ resetBtn.addEventListener("click", () => {
   undoTimer = setTimeout(() => { layoutUndo = null; showResetButton(false); }, 8000);
 });
 
-let renderedLayout = null;
+// shortcuts drawn as one glass bar: the Dock arrangement, or Custom with a dock picked
+const isDock = () => S.layout === "dock" || (S.layout === "custom" && S.canvasDock !== "off");
 function applyLayout() {
   if (S.layout === "grid") S.layout = "center";   // the Grid arrangement was taken out again
   delete S.gridPos;
   root.dataset.layout = S.layout;
   root.dataset.dock = S.dockPos;
+  root.dataset.canvasDock = S.canvasDock;
+  root.dataset.scDock = isDock() ? "on" : "off";
   root.dataset.side = S.sidebarSide;
   root.style.setProperty("--orbit-r", S.orbitSize + "vmin");
   root.dataset.labels = S.showLabels ? "on" : "off";
@@ -961,7 +1047,7 @@ function applyLayout() {
   }
   $("#date").hidden = !S.showDate;
 
-  if (renderedLayout !== S.layout) renderShortcuts();
+  renderShortcuts();   // (does nothing unless the tiles or the dock need redrawing)
   applyOrder();
   applyOffsets();
   applySizes();
@@ -986,7 +1072,7 @@ let fitQueued = false;
 function queueFit() {
   if (fitQueued) return;
   fitQueued = true;
-  requestAnimationFrame(() => { fitQueued = false; fitSides(); layoutCanvas(); });
+  requestAnimationFrame(() => { fitQueued = false; fitSides(); if (typeof layoutCanvas === "function") layoutCanvas(); });   // canvas.js loads last
 }
 const pageOverflows = () => document.body.scrollHeight > document.body.clientHeight + 1;
 function fitSides() {
@@ -1180,7 +1266,7 @@ function setHands(now) {
 let sweepRaf = 0;
 function sweep() {
   sweepRaf = 0;
-  if (S.clockStyle !== "analog" || !S.dialSweep || !S.clockSeconds || !S.showClock || S.zen || document.hidden) return;
+  if (S.clockStyle !== "analog" || !S.dialSweep || !S.clockSeconds || !S.showClock || S.zen || document.hidden || lessMotion()) return;   // (reduced: it ticks once a second instead)
   setHands(new Date());
   sweepRaf = requestAnimationFrame(sweep);
 }
@@ -1269,7 +1355,7 @@ let titleTimer, titleFrame = 0;
 function runTitle() {
   clearTimeout(titleTimer);
   const chars = tabTitleChars();
-  const anim = matchMedia("(prefers-reduced-motion: reduce)").matches ? "none" : S.tabAnim;
+  const anim = lessMotion() ? "none" : S.tabAnim;
   const step = Math.max(40, Math.round(600 / S.tabSpeed));   // ms per frame
   let delay = 1000;
   if (anim === "typewriter") {
@@ -1344,10 +1430,10 @@ $("#tab-icon-apply").addEventListener("click", () => {
 
 
 /* ---------------- media player (through the native helper) ---------------- */
-// The helper (native/frosted_media.ps1) reads Windows' media controls, so it sees
+// The helper (native/lumen_media.ps1) reads Windows' media controls, so it sees
 // Spotify, Apple Music, browser tabs and anything else Windows can pause.
 // Only the visible new tab keeps a connection open; see the visibility handler.
-const MEDIA_HELPER = "frosted_media";
+const MEDIA_HELPER = "lumen_media";
 const media = {
   port: null,
   status: "off",   // off | permission | connecting | ok | missing | reload | error
@@ -1378,19 +1464,20 @@ async function startMedia() {
   if (!(await hasMediaPermission())) return setMediaStatus("permission");
   if (!api.runtime.connectNative) {
     // the API can need a fresh page after the permission is granted; reload once
-    if (!sessionStorage.getItem("frosted-media-reload")) {
-      sessionStorage.setItem("frosted-media-reload", "1");
+    if (!sessionStorage.getItem("lumen-media-reload")) {
+      sessionStorage.setItem("lumen-media-reload", "1");
       location.reload();
     }
     return setMediaStatus("reload");
   }
-  sessionStorage.removeItem("frosted-media-reload");
+  sessionStorage.removeItem("lumen-media-reload");
   if (media.port) return;   // another call connected while we were checking
   setMediaStatus("connecting");
   try {
     const port = api.runtime.connectNative(MEDIA_HELPER);
     media.port = port;
     port.onMessage.addListener(onMediaMessage);
+    showCachedMedia();   // the helper takes a moment to start: show the last song meanwhile
     port.onDisconnect.addListener(p => {
       if (media.port !== port) return;
       media.port = null;
@@ -1411,17 +1498,54 @@ function stopMedia() {
   setMediaStatus("off");
 }
 
+// The last song, kept in Firefox's memory (storage.session: shared by every new tab, never written
+// to disk, gone when Firefox closes). Starting the helper takes a second; a new tab shows this
+// straight away and the helper's first report replaces it.
+const mediaMemo = api.storage.session;
+let memoTimer;
+function rememberMedia() {
+  if (!mediaMemo) return;
+  clearTimeout(memoTimer);
+  memoTimer = setTimeout(() => {
+    const s = currentSession();
+    if (!media.state || media.fromMemo) return;
+    const art = s && s.id in media.art ? { [s.id]: media.art[s.id] } : {};   // just the cover on show
+    mediaMemo.set({ media: { state: media.state, art, saved: Date.now() } }).catch(() => {});
+  }, 400);
+}
+async function showCachedMedia() {
+  if (!mediaMemo) return;
+  let memo;
+  try { memo = (await mediaMemo.get("media")).media; } catch { return; }
+  // only if it's recent, and the helper hasn't already answered
+  if (!memo?.state || Date.now() - memo.saved > 10 * 60000 || media.state || !media.port) return;
+  media.state = memo.state;
+  media.fromMemo = true;
+  for (const [id, data] of Object.entries(memo.art || {})) {
+    media.art[id] = data;
+    if (data) artPalette(data).then(c => { if (media.art[id] === data) { media.colors[id] = c; renderPlayer(); } });
+  }
+  media.status = "ok";
+  renderPlayer();
+}
+
 function onMediaMessage(msg) {
   if (msg.type === "state") {
     media.state = msg;
+    media.fromMemo = false;
     media.everConnected = true;
     if (media.status !== "ok") media.status = "ok";
     renderPlayer();
+    rememberMedia();
   } else if (msg.type === "art") {
+    const same = media.art[msg.id] === msg.data;   // the remembered cover, sent again
     media.art[msg.id] = msg.data;
-    delete media.colors[msg.id];
-    if (msg.data) artPalette(msg.data).then(c => { media.colors[msg.id] = c; renderPlayer(); });
+    if (!same) {
+      delete media.colors[msg.id];
+      if (msg.data) artPalette(msg.data).then(c => { media.colors[msg.id] = c; renderPlayer(); });
+    }
     renderPlayer();
+    rememberMedia();
   } else if (msg.type === "viz") {
     if (msg.b) msg.b.forEach((v, i) => { if (i < VIZ_N) viz.target[i] = v / 100; });
     else viz.target.fill(0);
@@ -1509,7 +1633,7 @@ function updateProgress() {
   $("#pl-pos").textContent = fmtTime(pos);
   $("#pl-dur").textContent = fmtTime(s.duration);
 }
-setInterval(() => { if (media.status === "ok") updateProgress(); }, 500);
+setInterval(() => { if (media.status === "ok" && !document.hidden) updateProgress(); }, 500);   // (a hidden tab catches up when shown)
 
 const MEDIA_MESSAGES = {
   off:        ["Media player", ""],
@@ -1626,7 +1750,7 @@ function renderLyric() {
     el.animate([{ opacity: 0, translate: "0 5px" }, { opacity: 1, translate: "0 0" }], { duration: 320, easing: "cubic-bezier(.2, .8, .2, 1)" });
   });
 }
-setInterval(() => { if (S.playerLyrics && media.status === "ok") renderLyric(); }, 250);
+setInterval(() => { if (S.playerLyrics && media.status === "ok" && !document.hidden) renderLyric(); }, 250);
 
 function renderPlayer() {
   const wrap = $("#player-wrap");
@@ -2223,11 +2347,10 @@ let renderedSc = "";
 function renderShortcuts(force) {
   // rebuilding the tiles replays their entrance, so only do it when something about them changed
   const list = shownShortcuts();
-  const sig = JSON.stringify([list, S.layout, S.showLabels]);
+  const sig = JSON.stringify([list, S.layout, S.canvasDock, S.showLabels]);
   if (!force && sig === renderedSc) return;
   renderedSc = sig;
-  const dock = S.layout === "dock";
-  renderedLayout = S.layout;
+  const dock = isDock();
   const wrap = $("#shortcuts");
   wrap.classList.toggle("glass", dock);        // dock = one glass bar, others = glass tiles
   wrap.style.setProperty("--n", Math.max(1, list.length));   // the orbit spaces them round a circle
@@ -2610,6 +2733,11 @@ const SEGMENTS = [
   ["text-theme", "textTheme", applyGlass],
   ["surface", "surface", applyGlass],
   ["dock-pos", "dockPos", applyLayout],
+  ["canvas-dock", "canvasDock", () => {
+    // a box stretched for tiles would be the wrong shape for a dock, and the other way round
+    if (S.boxes?.shortcuts) { S.boxes = { ...S.boxes }; delete S.boxes.shortcuts; save(); }
+    applyLayout();
+  }],
   ["sidebar-side", "sidebarSide", applyLayout],
   ["side-place", "sidePlace", applyLayout],
   ["viz-place", "vizPlace", applyPlayer],
@@ -2650,10 +2778,11 @@ function syncSegments() {
   $("#custom-font-row").hidden = S.font !== "custom" && S.clockFont !== "custom";
   $("#vpos-row").hidden = ["corners", "orbit", "split", "sidebar", "bento", "header", "lock", "bottom", "custom"].includes(S.layout);
   $("#dock-pos-row").hidden = S.layout !== "dock";
+  $("#canvas-dock-row").hidden = S.layout !== "custom";
   $("#sidebar-side-row").hidden = S.layout !== "sidebar";
   $("#orbit-row").hidden = S.layout !== "orbit";
   $("#side-place-row").hidden = !RAIL_LAYOUTS.includes(S.layout);
-  $("#layout-extra").hidden = !["dock", "sidebar", "orbit", ...RAIL_LAYOUTS].includes(S.layout);
+  $("#layout-extra").hidden = !["dock", "custom", "sidebar", "orbit", ...RAIL_LAYOUTS].includes(S.layout);
   $("#glass-sec").hidden = !["glass", "frosted"].includes(S.surface);
   $("#shine-row").hidden = S.surface !== "glass";
   $("#solid-sec").hidden = S.surface !== "solid";
@@ -2853,7 +2982,7 @@ $("#export").addEventListener("click", () => {
   const blob = new Blob([JSON.stringify(S, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "frosted-settings.json";
+  a.download = "lumen-tab-settings.json";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 });
@@ -2904,7 +3033,7 @@ const REVEALED_BY = {   // hidden group -> the control that shows it
   "player-fx-colors": "player-fx", "player-custom": "player-colors", "tab-speed-row": "tab-anim",
   "tab-emoji-row": "tab-icon", "tab-image-row": "tab-icon", "custom-font-row": "font", "glass-sec": "surface",
   "shine-row": "surface", "solid-sec": "surface", "edge-sec": "surface", "layout-extra": "layout-pick",
-  "dock-pos-row": "layout-pick", "sidebar-side-row": "layout-pick", "orbit-row": "layout-pick", "side-place-row": "layout-pick", "vpos-row": "layout-pick",
+  "dock-pos-row": "layout-pick", "canvas-dock-row": "layout-pick", "sidebar-side-row": "layout-pick", "orbit-row": "layout-pick", "side-place-row": "layout-pick", "vpos-row": "layout-pick",
 };
 const clean = t => t.replace(/\s+/g, " ").trim();
 // the closest group around el that only shows after another setting -> that setting's id

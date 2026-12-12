@@ -48,9 +48,12 @@ function settledMeasure(fn) {
   for (const n of Object.keys(DRAG_TARGETS)) for (const el of new Set([...widgetsFor(n), ...$$(DRAG_TARGETS[n])])) {
     for (const a of el.getAnimations()) {
       if (a.playState !== "running" && a.playState !== "paused") continue;
+      // endless loops (the search beam, a spinning ring) never settle, and don't change a widget's size
+      const end = a.effect?.getComputedTiming().endTime;
+      if (!Number.isFinite(end)) continue;
       held.push([a, a.currentTime, a.playState]);
       a.pause();
-      a.currentTime = a.effect.getComputedTiming().endTime;
+      a.currentTime = end;
     }
   }
   try { return fn(); }
@@ -224,6 +227,7 @@ function enterCustom() {
 }
 // Reset positions on the canvas: start again from the Centered arrangement
 function resetCanvas() {
+  rememberArrange("reset positions");
   const before = canvasUndoState();
   flipMove($$("#stage > .widget:not(.hidden)"), () => {
     S.layout = "center"; S.offsets = {};
@@ -285,12 +289,14 @@ async function removeWidget(name) {
   await setShown(name, false);
   if (isCanvas()) { S.canvas = { ...S.canvas }; delete S.canvas[name]; save(); }
   renderGallery();
-  showToast(`${CANVAS_INFO[name][0]} removed`, "Undo", async () => {
+  // the toast's Undo and Ctrl+Z share one way back, and only one of them gets to use it
+  const step = rememberAction(`remove ${CANVAS_INFO[name][0]}`, async () => {
     if (isCanvas() && before) S.canvas = { ...S.canvas, [name]: before };
     await setShown(name, true);
     if ("arranging" in root.dataset) setArranging(true);
     renderGallery();
   });
+  showToast(`${CANVAS_INFO[name][0]} removed`, "Undo", () => { if (!step.done) { step.done = true; step.undo(); } });
 }
 // Arrow keys nudge the widget you last touched by 1 px (Shift: 10 px), for exact lining up
 let picked = null;
@@ -306,6 +312,7 @@ document.addEventListener("keydown", e => {
   const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
   if (!dir || !picked || !("arranging" in root.dataset) || e.target.closest?.("input, textarea, select")) return;
   e.preventDefault();
+  rememberArrange(`nudge ${ORDER_NAMES[picked] || picked}`, undefined, "nudge:" + picked);   // a run of nudges is one step
   enterCustom();
   const t = canvasTarget(picked);
   if (!t) return;

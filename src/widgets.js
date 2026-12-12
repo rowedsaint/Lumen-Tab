@@ -289,7 +289,8 @@ function renderKeysHelp() {
     li.lastChild.textContent = keyLabel(k, action);
     $("#keys-list").append(li);
   }
-  $("#keys-list").insertAdjacentHTML("beforeend", "<li><span>Leave the search box</span><kbd>Esc</kbd></li>");
+  $("#keys-list").insertAdjacentHTML("beforeend", "<li><span>Leave the search box</span><kbd>Esc</kbd></li>" +
+    "<li><span>Undo a move or resize</span><kbd>Ctrl Z</kbd></li><li><span>Redo it</span><kbd>Ctrl Shift Z</kbd></li>");
 }
 function toggleKeysHelp(show = $("#keys-help").hidden) {
   if (show) renderKeysHelp();

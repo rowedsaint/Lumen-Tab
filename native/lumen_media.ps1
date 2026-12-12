@@ -1,6 +1,6 @@
-# Frosted media helper
+# Lumen Tab media helper
 #
-# Tells the Frosted new tab what is playing on this PC (Spotify, Apple Music,
+# Tells the Lumen Tab new tab what is playing on this PC (Spotify, Apple Music,
 # YouTube in a browser tab... anything that shows up in Windows' own media
 # controls) and passes play/pause/skip back.
 #
@@ -8,15 +8,15 @@
 # ways, is a 4-byte little-endian length followed by that many bytes of UTF-8
 # JSON. Nothing else may be written to stdout.
 #
-#   to Frosted:   {type:"state", current, at, sessions:[{id, app, title, artist,
+#   to Lumen Tab: {type:"state", current, at, sessions:[{id, app, title, artist,
 #                  album, status, position, duration, canPrev, canNext, canToggle}]}
 #                 {type:"art", id, key, data}      data = data: URL or null
 #                 {type:"viz", b:[48 levels 0-100] | null}   ~25 times a second, only while asked
 #                 {type:"error", message}
-#   from Frosted: {cmd:"toggle"|"next"|"prev", id}
+#   from Lumen Tab: {cmd:"toggle"|"next"|"prev", id}
 #                 {cmd:"viz", on:true|false}     start/stop the visualiser levels
 #
-# The visualiser listens to the PC's sound output (see FrostedAudio.cs). It only
+# The visualiser listens to the PC's sound output (see LumenAudio.cs). It only
 # runs while a visible new tab has it switched on, and only levels are sent.
 
 $ErrorActionPreference = 'Stop'
@@ -59,13 +59,34 @@ function Send-Raw([string]$json) {
   } catch { exit 0 }
 }
 
+# Compiling LumenAudio.cs takes a few seconds, so it's compiled once into a DLL next to the
+# user's other app data and loaded from there afterwards (in a fraction of a second). The DLL's
+# name carries the source's size and date, so an updated LumenAudio.cs is compiled again.
+function Import-LumenAudio {
+  if ('Lumen.Audio' -as [type]) { return }
+  $src = Get-Item (Join-Path $PSScriptRoot 'LumenAudio.cs')
+  $dir = Join-Path $env:LOCALAPPDATA 'Lumen Tab'
+  $dll = Join-Path $dir ("LumenAudio-{0}-{1}.dll" -f $src.Length, $src.LastWriteTimeUtc.Ticks)
+  if (Test-Path $dll) {
+    try { Add-Type -Path $dll; return } catch {}   # a broken cache: compile again below
+  }
+  try {
+    $null = New-Item -ItemType Directory -Force $dir
+    Get-ChildItem $dir -Filter 'LumenAudio-*.dll' | Where-Object { $_.FullName -ne $dll } | Remove-Item -Force -ErrorAction SilentlyContinue
+    Add-Type -Path $src.FullName -OutputAssembly $dll -OutputType Library
+  } catch {}
+  if (-not ('Lumen.Audio' -as [type])) {
+    if (Test-Path $dll) { Add-Type -Path $dll } else { Add-Type -Path $src.FullName }   # no cache possible: in memory, as before
+  }
+}
+
 $vizOn = $false
 $vizLoaded = $false
 $vizWasNull = $false
 function Set-Viz([bool]$on) {
   if ($on -and -not $script:vizLoaded) {
     try {
-      Add-Type -Path (Join-Path $PSScriptRoot 'FrostedAudio.cs')
+      Import-LumenAudio
       $script:vizLoaded = $true
     } catch {
       Send-Message @{ type = 'error'; message = 'Visualiser: ' + $_.Exception.Message }
@@ -73,7 +94,7 @@ function Set-Viz([bool]$on) {
     }
   }
   $script:vizOn = $on
-  if ($script:vizLoaded) { if ($on) { [Frosted.Audio]::Start() } else { [Frosted.Audio]::Stop() } }
+  if ($script:vizLoaded) { if ($on) { [Lumen.Audio]::Start() } else { [Lumen.Audio]::Stop() } }
 }
 
 function Read-Exact([int]$count) {
@@ -120,6 +141,7 @@ function Get-Art($props) {
 }
 
 $artKeys = @{}   # session id -> track the artwork was last sent for
+$artQueue = New-Object System.Collections.ArrayList   # covers to send once the state is out (reading them is slow)
 
 function Get-State {
   $current = $mgr.GetCurrentSession()
@@ -152,9 +174,7 @@ function Get-State {
     $track = "$($props.Title)|$($props.Artist)|$($props.AlbumTitle)"
     if ($artKeys[$id] -ne $track) {
       $artKeys[$id] = $track
-      $art = $null
-      try { $art = Get-Art $props } catch {}
-      Send-Message @{ type = 'art'; id = $id; key = $track; data = $art }
+      [void]$artQueue.Add(@{ id = $id; key = $track; props = $props })
     }
   }
   [ordered]@{
@@ -208,7 +228,7 @@ while ($true) {
   }
 
   if ($vizOn) {
-    $bands = [Frosted.Audio]::Bands()
+    $bands = [Lumen.Audio]::Bands()
     if ($bands) { Send-Raw ('{"type":"viz","b":[' + ($bands -join ',') + ']}'); $vizWasNull = $false }
     elseif (-not $vizWasNull) { Send-Raw '{"type":"viz","b":null}'; $vizWasNull = $true }
   }
@@ -233,5 +253,12 @@ while ($true) {
     Send-Message @{ type = 'error'; message = $_.Exception.Message }
     Start-Sleep -Seconds 2
   }
+  # then the covers: the song shows straight away and its artwork follows
+  foreach ($a in @($artQueue)) {
+    $art = $null
+    try { $art = Get-Art $a.props } catch {}
+    Send-Message @{ type = 'art'; id = $a.id; key = $a.key; data = $art }
+  }
+  $artQueue.Clear()
   Start-Sleep -Milliseconds 40
 }

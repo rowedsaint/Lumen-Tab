@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/banner.svg" width="100%" alt="Frosted: a liquid-glass new tab for Firefox">
+<img src="docs/banner.svg" width="100%" alt="Lumen Tab: a liquid-glass new tab for Firefox">
 
 **A calm, liquid-glass new tab for Firefox that you can shape down to the last pixel.**
 
@@ -15,13 +15,13 @@
 
 <br>
 
-Frosted replaces Firefox's new tab with a page where your clock, widgets, search bar and shortcuts float on frosted glass, inspired by Apple's Liquid Glass. Pick one of thirteen arrangements, or place every widget yourself like icons on a phone's home screen.
+Lumen Tab replaces Firefox's new tab with a page where your clock, widgets, search bar and shortcuts float on frosted glass, inspired by Apple's Liquid Glass. Pick one of thirteen arrangements, or place every widget yourself like icons on a phone's home screen.
 
 No accounts. No analytics. No servers. Just HTML, CSS and vanilla JavaScript.
 
 <br>
 
-<img src="docs/cards/intro.svg" width="100%" alt="Frosted, a calm liquid-glass new tab. Place anything anywhere: a free canvas with a widget gallery, smart guides and easy resizing. Backgrounds that move: live scenes, videos and GIFs, or a photo, colour or gradient. Glass you can tune: frost, shine, tint, borders and corners, per widget if you like. Ten widgets: clock, weather, calendar, world clocks, timer, bookmarks and more. Now playing: what's playing on your PC, with lyrics and an audio visualiser. Private by default: everything stays in your browser, anything online is opt-in.">
+<img src="docs/cards/intro.svg" width="100%" alt="Lumen Tab, a calm liquid-glass new tab. Place anything anywhere: a free canvas with a widget gallery, smart guides and easy resizing. Backgrounds that move: live scenes, videos and GIFs, or a photo, colour or gradient. Glass you can tune: frost, shine, tint, borders and corners, per widget if you like. Ten widgets: clock, weather, calendar, world clocks, timer, bookmarks and more. Now playing: what's playing on your PC, with lyrics and an audio visualiser. Private by default: everything stays in your browser, anything online is opt-in.">
 
 <br>
 
@@ -29,7 +29,7 @@ No accounts. No analytics. No servers. Just HTML, CSS and vanilla JavaScript.
 
 Every setup below was made from the settings panel, nothing else.
 
-<img src="docs/cards/ex-custom-canvas.svg" width="100%" alt="Custom canvas: Frosted on a dark aurora background with the clock top left, a calendar top right, a focus timer bottom left, world clocks bottom right and the search bar and shortcuts in the middle">
+<img src="docs/cards/ex-custom-canvas.svg" width="100%" alt="Custom canvas: Lumen Tab on a dark aurora background with the clock top left, a calendar top right, a focus timer bottom left, world clocks bottom right and the search bar and shortcuts in the middle">
 
 <p>
 <img src="docs/cards/ex-arrange.svg" width="49%" alt="Arrange mode: dashed outlines and resize handles on every widget, a remove badge on each, and the widget gallery open below the Arrange bar">
@@ -52,9 +52,9 @@ The **Custom** arrangement is a free canvas, like a design tool or your phone's 
 
 1. Open **Arrange** (press <kbd>E</kbd>, or Customise → Layout → Arrange).
 2. Press **+ Widgets** and click a widget to add it where there's room, or drag it to exactly where you want it.
-3. Drag widgets around and resize them from their corner. Press **Done** when you're happy.
+3. Drag widgets around and resize them from the dots at their top right or bottom left corner. Press **Done** when you're happy.
 
-Moving anything by hand switches to Custom, starting from exactly what was on screen, and you can Undo. Your Custom layout is kept when you try another arrangement, so you can always come back to it.
+Moving anything by hand switches to Custom, starting from exactly what was on screen, and <kbd>Ctrl</kbd> <kbd>Z</kbd> takes back any move or resize. Your Custom layout is kept when you try another arrangement, so you can always come back to it.
 
 <details>
 <summary><b>All Arrange controls</b></summary>
@@ -63,11 +63,12 @@ Moving anything by hand switches to Custom, starting from exactly what was on sc
 | In Arrange mode | |
 |---|---|
 | **Drag** a widget | Move it. Drop it on another and it slides to the nearest clear spot |
-| **Drag the corner** | Sideways for wider, down for taller, diagonally to grow the contents too |
+| **Drag a corner dot** (top right or bottom left) | Outwards for wider or taller, diagonally to grow the contents too. The opposite corner stays put |
 | <kbd>Shift</kbd> while resizing | Keep the shape |
-| **Double-click** the corner | Back to its normal size |
+| **Double-click** a corner dot | Back to its normal size |
 | <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> | Nudge the last widget you touched by 1 px (<kbd>Shift</kbd>: 10 px) |
 | **⊖** | Take it off the page (with Undo) |
+| <kbd>Ctrl</kbd> <kbd>Z</kbd> | Undo the last move, resize, nudge, size change or removal (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd> or <kbd>Ctrl</kbd> <kbd>Y</kbd> to redo) |
 | <kbd>Alt</kbd> while dragging | Smart guides off for this drag |
 | **Reset positions** | Start again from the Centered arrangement |
 
@@ -84,7 +85,7 @@ Everything lives in one panel behind the ⚙️ button, in eleven tabs: Themes, 
 <details>
 <summary><b>Themes and profiles</b></summary>
 
-- **8 ready-made looks**: Frosted, Midnight, Pastel, Sunset, Neon, Forest, Mono and Paper. They change the background, glass and fonts, never your widgets
+- **8 ready-made looks**: Lumen, Midnight, Pastel, Sunset, Neon, Forest, Mono and Paper. They change the background, glass and fonts, never your widgets
 - **Profiles** keep whole setups under a name, like Work and Weekend
 - **Day & night**: a day look and a night look that switch at the times you pick
 
@@ -105,6 +106,7 @@ Everything lives in one panel behind the ⚙️ button, in eleven tabs: Themes, 
 <summary><b>Layout and fonts</b></summary>
 
 - **13 arrangements**: Centered, Left, Right, Corners, Dock, Orbit, Split, Sidebar, Bento, Header, Lock screen, Bottom and [Custom](#-custom-layout)
+- **A dock on the Custom canvas**: show your shortcuts as a horizontal or vertical dock and put it anywhere
 - **Fits on one screen**: with lots of widgets on, the small cards line up in columns beside the main one instead of making you scroll
 - **Widget sizes** from 30% to 300%, each on its own
 - **Your own order**, **vertical position** and overall size
@@ -179,7 +181,8 @@ Every key can be **rebound** or turned off in the Keys tab. Press <kbd>?</kbd> t
 **And also**
 - Your own **tab title** (with live time and greeting) and **tab icon**
 - **Export / import** your setup as JSON
-- Open tabs stay in sync, and animations respect reduced motion
+- Open tabs stay in sync
+- **Animations**: Full, Reduced (nothing fades, glides or loops, and it's lighter on your PC), or Auto, which follows Windows' *Animation effects* switch
 
 </details>
 
@@ -197,22 +200,22 @@ Every key can be **rebound** or turned off in the Keys tab. Press <kbd>?</kbd> t
 3. Pick `src/manifest.json`. Open a new tab and enjoy.
 
 > [!NOTE]
-> Temporary add-ons are removed when Firefox restarts. For a permanent install, build and sign your own copy (see [Building a signed copy](#building-a-signed-copy)). Frosted needs Firefox 128 or newer.
+> Temporary add-ons are removed when Firefox restarts. For a permanent install, build and sign your own copy (see [Building a signed copy](#building-a-signed-copy)). Lumen Tab needs Firefox 128 or newer.
 
 <br>
 
 ## 🎵 Media player
 
-The player shows and controls whatever Windows' own media controls see: Spotify, Apple Music, YouTube or SoundCloud in a browser tab, and other apps. A browser extension can't reach those apps by itself, so Frosted comes with a small helper that runs on your PC. It uses Windows' built-in PowerShell, so there's nothing else to install.
+The player shows and controls whatever Windows' own media controls see: Spotify, Apple Music, YouTube or SoundCloud in a browser tab, and other apps. A browser extension can't reach those apps by itself, so Lumen Tab comes with a small helper that runs on your PC. It uses Windows' built-in PowerShell, so there's nothing else to install.
 
 1. Run this once from the repo folder:
    ```powershell
    powershell -ExecutionPolicy Bypass -File native\install.ps1
    ```
-2. In Frosted, turn on **Customise → Widgets → Media player**. Firefox asks to let Frosted talk to other programs on your computer; allow it.
+2. In Lumen Tab, turn on **Customise → Widgets → Media player**. Firefox asks to let Lumen Tab talk to other programs on your computer; allow it.
 3. Play something. **Helper** in the player settings should say *Connected*.
 
-To remove it, run `native\uninstall.ps1` the same way. If you move the repo folder, run the installer again.
+To remove it, run `native\uninstall.ps1` the same way. If you move the repo folder, run the installer again. The helper was renamed along with the project (from `frosted_media` to `lumen_media`), so if you set it up before that, run the installer once more; it also tidies away the old one.
 
 > [!NOTE]
 > The helper is Windows-only for now. It only answers this extension (the id in `src/manifest.json`; if you change it, run the installer again), sends nothing over the network, and only runs while a new tab with the player is open.
@@ -227,7 +230,7 @@ You'll need [Node.js](https://nodejs.org). The only dev dependency is Mozilla's 
 
 ```bash
 npm install        # install web-ext
-npm start          # launch Firefox with Frosted loaded, live-reloads on save
+npm start          # launch Firefox with Lumen Tab loaded, live-reloads on save
 npm run lint       # check the extension for problems
 npm run build      # package a .zip into web-ext-artifacts/
 ```
@@ -248,9 +251,9 @@ src/
 ├── profiles.js      ready-made looks and saved profiles
 └── icons/icon.svg
 native/
-├── frosted_media.ps1   the media helper (reads Windows' media controls)
-├── FrostedAudio.cs     sound levels for the visualiser (compiled by the helper)
-├── frosted_media.bat   how Firefox starts it
+├── lumen_media.ps1     the media helper (reads Windows' media controls)
+├── LumenAudio.cs       sound levels for the visualiser (compiled by the helper)
+├── lumen_media.bat     how Firefox starts it
 ├── install.ps1         registers the helper with Firefox
 └── uninstall.ps1
 docs/
@@ -264,7 +267,7 @@ docs/
 
 ### Building a signed copy
 
-1. Change the `id` in `src/manifest.json` from `frosted@example.com` to something unique, like `frosted@yourname`.
+1. Change the `id` in `src/manifest.json` from `frosted@example.com` to something unique, like `lumentab@yourname`. (Your settings belong to the id, so a new one starts fresh: export them first.)
 2. Run `npm run build`.
 3. Upload the zip from `web-ext-artifacts/` at [addons.mozilla.org/developers](https://addons.mozilla.org/developers/). Choose **On your own** to get a signed `.xpi` just for you, or **On this site** to list it publicly.
 
@@ -272,7 +275,7 @@ docs/
 
 ## 🔒 Privacy
 
-Frosted collects **nothing**. Everything online is **off by default** and asks first.
+Lumen Tab collects **nothing**. Everything online is **off by default** and asks first.
 
 - Settings and uploaded images live only in your browser via `browser.storage.local`; videos and animated images are kept in the browser's IndexedDB. They are not part of an export.
 - Network requests: shortcut icons (from DuckDuckGo's icon service) and any image link you paste yourself, for a background or a tab icon.
@@ -282,10 +285,10 @@ Frosted collects **nothing**. Everything online is **off by default** and asks f
 <br>
 
 - **Weather is off by default.** Turning it on asks your permission first (Firefox 140 and newer). The city name you search for and the location you pick are sent to [Open-Meteo](https://open-meteo.com) (no account, no API key), and forecasts are cached for 30 minutes.
-- **The media player is off by default.** Its helper runs only on your PC and talks only to Frosted; song details and cover art never leave your computer. The visualiser hears your speaker output, not your microphone, and only turns it into volume levels for the page.
+- **The media player is off by default.** Its helper runs only on your PC and talks only to Lumen Tab; song details and cover art never leave your computer. The last song shown is kept in Firefox's memory (not on disk, cleared when Firefox closes) so the next new tab can show it straight away. The visualiser's sound code is compiled once into `%LOCALAPPDATA%\Lumen Tab` so it starts faster; `uninstall.ps1` removes it. The visualiser hears your speaker output, not your microphone, and only turns it into volume levels for the page.
 - **Lyrics are off by default.** When on, the song title, artist and album are sent to [LRCLIB](https://lrclib.net) (free, no account) to find the words.
-- **Search suggestions are off by default.** When on, what you type in the search bar is sent to your search engine as you type (DuckDuckGo for engines without a suggestion service). Firefox first asks to let Frosted reach the four suggestion services (DuckDuckGo, Google, Brave, Ecosia); only the one for your engine is used.
-- **Bookmarks, most visited sites and recently closed tabs are off by default.** Firefox asks before Frosted can read them, and they stay on your computer.
+- **Search suggestions are off by default.** When on, what you type in the search bar is sent to your search engine as you type (DuckDuckGo for engines without a suggestion service). Firefox first asks to let Lumen Tab reach the four suggestion services (DuckDuckGo, Google, Brave, Ecosia); only the one for your engine is used.
+- **Bookmarks, most visited sites and recently closed tabs are off by default.** Firefox asks before Lumen Tab can read them, and they stay on your computer.
 - Permissions: `storage` and `unlimitedStorage` (so your background images fit). Everything else is optional and asked for only when you turn the feature on: location sharing for weather, `nativeMessaging` for the media player, `sessions` and `tabs` for recently closed tabs, `bookmarks` and `topSites` for those widgets, and access to the suggestion services for search suggestions.
 
 </details>

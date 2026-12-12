@@ -10,7 +10,7 @@ const LOOK_KEYS = [
   "font", "clockFont", "clockWeight", "beamColors", "playerColors",
 ];
 const PRESETS = [
-  { id: "frosted", name: "Frosted", v: {} },
+  { id: "frosted", name: "Lumen", v: {} },   // (the id stays: saved setups point at it)
   { id: "midnight", name: "Midnight", v: { gradA: "#0f2027", gradB: "#2c5364", gradAngle: 160, glassAlpha: 10, glassTint: "#9fc6ff", glassShine: 40, beamColors: "ocean", playerColors: "ocean" } },
   { id: "pastel", name: "Pastel", v: { gradA: "#fbc2eb", gradB: "#a6c1ee", glassAlpha: 26, glassShine: 80, glassRadius: 28, font: "rounded", textTheme: "dark", beamColors: "sunset" } },
   { id: "sunset", name: "Sunset", v: { gradA: "#ff9966", gradB: "#ff5e62", gradAngle: 160, glassTint: "#fff2e0", glassAlpha: 16, beamColors: "sunset", playerColors: "sunset" } },
