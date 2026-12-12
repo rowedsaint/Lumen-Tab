@@ -21,16 +21,7 @@ No accounts. No analytics. No servers. Just HTML, CSS and vanilla JavaScript.
 
 <br>
 
-<img src="docs/cards/overview.svg" width="100%" alt="Frosted: 13 arrangements, 10 widgets, 8 ready-made looks, 0 trackers. Firefox 128+, Manifest V3, no runtime dependencies.">
-
-<p>
-<img src="docs/cards/hl-canvas.svg" width="49%" alt="Place anything anywhere: a free canvas with a widget gallery, smart guides and one-handle resizing.">
-<img src="docs/cards/hl-backgrounds.svg" width="49%" alt="Backgrounds that move: live scenes, videos and GIFs, or a photo, colour or gradient.">
-<img src="docs/cards/hl-glass.svg" width="49%" alt="Glass you can tune: frost, shine, tint, borders and corner radii, per widget if you like.">
-<img src="docs/cards/hl-widgets.svg" width="49%" alt="Ten widgets: clock, weather, calendar, world clocks, timer, bookmarks and more.">
-<img src="docs/cards/hl-media.svg" width="49%" alt="Now playing: what's playing on your PC, with lyrics and an audio visualiser.">
-<img src="docs/cards/hl-privacy.svg" width="49%" alt="Private by default: everything stays in your browser, anything online is opt-in.">
-</p>
+<img src="docs/cards/intro.svg" width="100%" alt="Frosted, a calm liquid-glass new tab. Place anything anywhere: a free canvas with a widget gallery, smart guides and easy resizing. Backgrounds that move: live scenes, videos and GIFs, or a photo, colour or gradient. Glass you can tune: frost, shine, tint, borders and corners, per widget if you like. Ten widgets: clock, weather, calendar, world clocks, timer, bookmarks and more. Now playing: what's playing on your PC, with lyrics and an audio visualiser. Private by default: everything stays in your browser, anything online is opt-in.">
 
 <br>
 
@@ -38,43 +29,20 @@ No accounts. No analytics. No servers. Just HTML, CSS and vanilla JavaScript.
 
 Every setup below was made from the settings panel, nothing else.
 
-<img src="docs/screenshots/custom-canvas.jpg" width="100%" alt="Frosted on a dark aurora background with the clock top left, a calendar top right, a focus timer bottom left, world clocks bottom right and the search bar and shortcuts in the middle">
-<p align="center"><b>Custom canvas</b><br><sub>Aurora live scene · every widget placed by hand · clock, calendar, timer and world clocks in the corners</sub></p>
+<img src="docs/cards/ex-custom-canvas.svg" width="100%" alt="Custom canvas: Frosted on a dark aurora background with the clock top left, a calendar top right, a focus timer bottom left, world clocks bottom right and the search bar and shortcuts in the middle">
 
-<br>
-
-<table>
-<tr>
-<td width="50%" valign="top">
-<img src="docs/screenshots/arrange-gallery.jpg" alt="Arrange mode: dashed outlines and resize handles on every widget, a remove badge on each, and the widget gallery open below the Arrange bar">
-<p align="center"><b>Arrange mode</b><br><sub>Widget gallery · ⊖ to remove · drag the corner to resize</sub></p>
-</td>
-<td width="50%" valign="top">
-<img src="docs/screenshots/bento.jpg" alt="The Bento arrangement on a blue-to-purple gradient: a wide clock, the search bar and shortcuts, then a calendar, world clocks and a focus timer side by side">
-<p align="center"><b>Bento</b><br><sub>A dashboard where every row fills edge to edge</sub></p>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<img src="docs/screenshots/lock-screen.jpg" alt="The Lock screen arrangement: a big clock on the left over a slowly moving green and blue waves scene">
-<p align="center"><b>Lock screen</b><br><sub>Waves live scene · a big clock in the corner</sub></p>
-</td>
-<td width="50%" valign="top">
-<img src="docs/screenshots/settings-panel.jpg" alt="The Customise panel open on the Layout tab, showing all thirteen arrangements, next to the page">
-<p align="center"><b>The Customise panel</b><br><sub>Eleven tabs · searchable · every change shows live</sub></p>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<img src="docs/screenshots/wallpaper-dock-weather.jpg" alt="Frosted with a blue wallpaper, a clock with seconds, weather with a 3-day forecast, and shortcuts in a dock">
-<p align="center"><b>Wallpaper + dock</b><br><sub>Your own image · weather with forecast · Dock layout</sub></p>
-</td>
-<td width="50%" valign="top">
-<img src="docs/screenshots/greeting-beam.jpg" alt="Frosted with a purple background, a greeting instead of a clock, sharp glass corners and a coloured beam on the search bar">
-<p align="center"><b>Greeting + beam</b><br><sub>Greeting on its own · sharp corners · search beam</sub></p>
-</td>
-</tr>
-</table>
+<p>
+<img src="docs/cards/ex-arrange.svg" width="49%" alt="Arrange mode: dashed outlines and resize handles on every widget, a remove badge on each, and the widget gallery open below the Arrange bar">
+<img src="docs/cards/ex-bento.svg" width="49%" alt="Bento: on a blue-to-purple gradient, a wide clock, the search bar and shortcuts, then a calendar, world clocks and a focus timer side by side">
+</p>
+<p>
+<img src="docs/cards/ex-lock-screen.svg" width="49%" alt="Lock screen: a big clock on the left over a slowly moving green and blue waves scene">
+<img src="docs/cards/ex-settings.svg" width="49%" alt="The Customise panel open on the Layout tab, showing all thirteen arrangements, next to the page">
+</p>
+<p>
+<img src="docs/cards/ex-wallpaper-dock.svg" width="49%" alt="Wallpaper + dock: a blue wallpaper, a clock with seconds, weather with a 3-day forecast, and shortcuts in a dock">
+<img src="docs/cards/ex-greeting-beam.svg" width="49%" alt="Greeting + beam: a purple background, a greeting instead of a clock, sharp glass corners and a coloured beam on the search bar">
+</p>
 
 <br>
 
@@ -113,10 +81,6 @@ Moving anything by hand switches to Custom, starting from exactly what was on sc
 
 Everything lives in one panel behind the ⚙️ button, in eleven tabs: Themes, Background, Style, Layout, Time, Widgets, Search, Media, Shortcuts, Keys and General. Changes apply live and save automatically. Press <kbd>/</kbd> in the panel to search for any setting.
 
-Open any card's list to see everything it covers.
-
-<img src="docs/cards/themes.svg" width="100%" alt="Themes and profiles: 8 ready-made looks, 2 looks a day, unlimited saved profiles, JSON export and import.">
-
 <details>
 <summary><b>Themes and profiles</b></summary>
 
@@ -125,9 +89,6 @@ Open any card's list to see everything it covers.
 - **Day & night**: a day look and a night look that switch at the times you pick
 
 </details>
-<br>
-
-<img src="docs/cards/background.svg" width="100%" alt="Backgrounds that move: 5 live scenes, 6 scene palettes, 5 background types, GIF and animated WebP, PNG and AVIF.">
 
 <details>
 <summary><b>Background</b></summary>
@@ -139,9 +100,6 @@ Open any card's list to see everything it covers.
 - **Blur** and **darken**, with a cross-fade when you switch
 
 </details>
-<br>
-
-<img src="docs/cards/layout.svg" width="100%" alt="Layout and fonts: 13 arrangements, 30 to 300% size per widget, 11 font styles, fits on one screen.">
 
 <details>
 <summary><b>Layout and fonts</b></summary>
@@ -153,9 +111,6 @@ Open any card's list to see everything it covers.
 - **11 font styles** plus any font on your computer, and a separate **clock font**
 
 </details>
-<br>
-
-<img src="docs/cards/glass.svg" width="100%" alt="Glass: 5 surface styles, 6 glass sliders, 3 border controls, 2 text colours.">
 
 <details>
 <summary><b>Glass</b></summary>
@@ -167,9 +122,6 @@ Open any card's list to see everything it covers.
 - **Light or dark text**
 
 </details>
-<br>
-
-<img src="docs/cards/widgets.svg" width="100%" alt="Widgets: 10 widgets, 2 clock faces, 3 timer modes, 3-day weather forecast.">
 
 <details>
 <summary><b>Widgets</b></summary>
@@ -184,9 +136,6 @@ Open any card's list to see everything it covers.
 - **Focus mode** hides everything but the background
 
 </details>
-<br>
-
-<img src="docs/cards/search.svg" width="100%" alt="Search and shortcuts: 7 search engines, 3 styles, 3 shapes, keys 1 to 9 open a shortcut.">
 
 <details>
 <summary><b>Search and shortcuts</b></summary>
@@ -202,9 +151,6 @@ Open any card's list to see everything it covers.
 - Icons are fetched for you
 
 </details>
-<br>
-
-<img src="docs/cards/media.svg" width="100%" alt="Media player: 5 player styles, 3 visualiser shapes, 48 volume levels and no audio sent, live synced lyrics.">
 
 <details>
 <summary><b>Media player</b></summary>
@@ -217,9 +163,6 @@ What's playing on your PC: Spotify, Apple Music, YouTube in a tab and more ([set
 - The **background can react** to the music
 
 </details>
-<br>
-
-<img src="docs/cards/keyboard.svg" width="100%" alt="Keyboard and more: press ? to see every key, all keys rebindable, live tab title and icon, settings sync across open tabs.">
 
 <details>
 <summary><b>Keyboard and more</b></summary>

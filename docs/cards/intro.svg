@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1080 430" width="1080" height="430">
+  <defs></defs>
+  <rect x="1" y="1" width="1078" height="428" rx="26" fill="#161b22" stroke="#262c36" stroke-width="1.5"/>
+  <g font-family="'Segoe UI Variable Text','Segoe UI',-apple-system,BlinkMacSystemFont,Inter,Roboto,'Helvetica Neue',Arial,sans-serif">
+  <rect x="50" y="50" width="192" height="30.099999999999998" rx="15.049999999999999" fill="#262c36"/>
+  <text x="146" y="70.09" text-anchor="middle" font-size="14" letter-spacing="1.6" fill="#9198a1">FIREFOX NEW TAB</text>
+  <text x="50" y="132" font-size="32" fill="#f0f6fc">Frosted</text>
+  <text x="50" y="170" font-size="19" fill="#9198a1">a calm, liquid-glass new tab that you can shape down to the last pixel.</text>
+  <text x="50" y="236" font-size="20" fill="#f0f6fc">Place anything anywhere</text>
+  <text x="50" y="264" font-size="16" fill="#9198a1">A free canvas with a widget gallery,</text>
+  <text x="50" y="286" font-size="16" fill="#9198a1">smart guides and easy resizing.</text>
+  <text x="376.6666666666667" y="236" font-size="20" fill="#f0f6fc">Backgrounds that move</text>
+  <text x="376.6666666666667" y="264" font-size="16" fill="#9198a1">Live scenes, videos and GIFs, or a</text>
+  <text x="376.6666666666667" y="286" font-size="16" fill="#9198a1">photo, colour or gradient.</text>
+  <text x="703.3333333333334" y="236" font-size="20" fill="#f0f6fc">Glass you can tune</text>
+  <text x="703.3333333333334" y="264" font-size="16" fill="#9198a1">Frost, shine, tint, borders and corners,</text>
+  <text x="703.3333333333334" y="286" font-size="16" fill="#9198a1">per widget if you like.</text>
+  <text x="50" y="328" font-size="20" fill="#f0f6fc">Ten widgets</text>
+  <text x="50" y="356" font-size="16" fill="#9198a1">Clock, weather, calendar, world clocks,</text>
+  <text x="50" y="378" font-size="16" fill="#9198a1">timer, bookmarks and more.</text>
+  <text x="376.6666666666667" y="328" font-size="20" fill="#f0f6fc">Now playing</text>
+  <text x="376.6666666666667" y="356" font-size="16" fill="#9198a1">What's playing on your PC, with lyrics</text>
+  <text x="376.6666666666667" y="378" font-size="16" fill="#9198a1">and an audio visualiser.</text>
+  <text x="703.3333333333334" y="328" font-size="20" fill="#f0f6fc">Private by default</text>
+  <text x="703.3333333333334" y="356" font-size="16" fill="#9198a1">Everything stays in your browser.</text>
+  <text x="703.3333333333334" y="378" font-size="16" fill="#9198a1">Anything online is opt-in.</text>
+  </g>
+</svg>
