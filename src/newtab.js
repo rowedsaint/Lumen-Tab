@@ -81,6 +81,7 @@ const DEFAULTS = {
   scale: 100,
   vPos: 26,
   gearAutoHide: false,
+  tourOffered: false,     // the first-open "take a tour?" has been answered
   animations: "auto",     // auto (follow the system) | full | reduced
 
   tabTitle: "",            // empty = "New Tab"; may use {time} {date} {greeting}
@@ -1639,9 +1640,9 @@ const MEDIA_MESSAGES = {
   off:        ["Media player", ""],
   permission: ["Allow media access", "Switch the player off and on in Customise"],
   connecting: ["Connecting…", ""],
-  missing:    ["Media helper not found", "Install it to see what's playing"],
+  missing:    ["Media helper not found", "Click here to set it up"],
   reload:     ["Reload this tab", "to finish turning on the player"],
-  error:      ["Media helper stopped", ""],
+  error:      ["Media helper stopped", "Click here for help"],
 };
 const HELPER_STATUS = {
   off: "Off", permission: "Needs permission", connecting: "Connecting…", ok: "Connected",
@@ -1771,7 +1772,7 @@ function renderPlayer() {
     setPlayerText("none", "Nothing playing", "Play something in Spotify or a browser tab");
   } else {
     const [title, sub] = MEDIA_MESSAGES[media.status] || MEDIA_MESSAGES.off;
-    setPlayerText("status:" + media.status, title, sub || media.error);
+    setPlayerText("status:" + media.status, title, sub || media.error);   // (an error's details show in Customise → Media)
   }
 
   setPlayerArt(art, hadArt);
@@ -1795,6 +1796,12 @@ function renderPlayer() {
 
   updateProgress();
   $("#pl-helper-status").textContent = HELPER_STATUS[media.status] || "";
+  // no helper (or it stopped): the setup steps in Customise → Media, and the player itself leads there
+  const needsSetup = media.status === "missing" || media.status === "error";
+  $("#helper-setup").hidden = !needsSetup;
+  $("#helper-error").hidden = !(media.status === "error" && media.error);
+  $("#helper-error").textContent = media.error ? "What went wrong: " + media.error : "";
+  wrap.classList.toggle("needs-setup", needsSetup);
   $("#player-wrap").classList.toggle("has-lyrics", !!S.playerLyrics);
   if (S.playerLyrics && s) loadLyrics(s); else renderLyric();
   syncViz();
@@ -1818,6 +1825,27 @@ function applyPlayer() {
 }
 
 $("#pl-toggle").addEventListener("click", () => mediaCommand("toggle"));
+// helper setup: the player opens the steps; Copy puts the install command on the clipboard
+function showHelperSetup() {
+  togglePanel(true);
+  $('.tabs button[data-tab="media"]').click();
+  setTimeout(() => $("#helper-setup").scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "center" }), 60);
+}
+$("#player").addEventListener("click", e => {
+  if (!$("#player-wrap").classList.contains("needs-setup") || "arranging" in root.dataset || e.target.closest("button")) return;
+  showHelperSetup();
+});
+$("#helper-copy").addEventListener("click", async () => {
+  const btn = $("#helper-copy"), cmd = $("#helper-cmd");
+  try {
+    await navigator.clipboard.writeText(cmd.textContent);
+    btn.textContent = "Copied";
+    setTimeout(() => { btn.textContent = "Copy"; }, 1600);
+  } catch {   // no clipboard: select it, ready for Ctrl+C
+    getSelection().selectAllChildren(cmd);
+  }
+});
+$("#helper-retry").addEventListener("click", () => { stopMedia(); startMedia(); });
 $("#pl-next").addEventListener("click", () => mediaCommand("next"));
 $("#pl-prev").addEventListener("click", () => mediaCommand("prev"));
 $("#pl-source").addEventListener("click", () => {
@@ -2996,9 +3024,16 @@ $("#import").addEventListener("change", async e => {
   e.target.value = "";
 });
 $("#reset").addEventListener("click", () => {
-  if (!confirm("Reset everything to defaults? Your uploaded images will be removed.")) return;
-  S = structuredClone(DEFAULTS);
+  if (!confirm("Reset everything to defaults? You can undo it straight after.")) return;
+  const before = structuredClone(S);   // all of it, uploaded images too, for Undo
+  S = { ...structuredClone(DEFAULTS), tourOffered: before.tourOffered };   // (no need to offer the tour again)
   save(); applyAll();
+  showToast("Everything is back to the defaults", "Undo", () => {
+    S = before;
+    save(); applyAll();
+    showToast("Your settings are back");
+  });
+  clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, 12000);   // a little longer than usual to change your mind
 });
 
 /* ---------------- toast ---------------- */

@@ -1026,6 +1026,18 @@
               <span class="lbl">Helper</span>
               <span id="pl-helper-status" class="muted small"></span>
             </div>
+            <div id="helper-setup" class="helper-setup" hidden>
+              <p>To see what's playing, Lumen Tab needs a small helper on your PC (Windows only). It's a one-time setup:</p>
+              <ol>
+                <li><a href="https://github.com/rowedsaint/Lumen-Tab/releases/latest/download/lumen-tab-helper.zip" target="_blank" rel="noopener">Download the helper</a> and unzip it somewhere it can stay.</li>
+                <li>Open PowerShell in the unzipped folder and run:
+                  <span class="cmd-row"><code id="helper-cmd">powershell -ExecutionPolicy Bypass -File native\install.ps1</code><button type="button" class="btn" id="helper-copy">Copy</button></span>
+                </li>
+                <li>Then <button type="button" class="btn primary" id="helper-retry">Try again</button></li>
+              </ol>
+              <p class="muted small" id="helper-error" hidden></p>
+              <p class="muted small"><a href="https://github.com/rowedsaint/Lumen-Tab#-media-player" target="_blank" rel="noopener">More about the helper</a> · it never sends anything over the network.</p>
+            </div>
             <div class="block">
               <div class="seg" id="player-style">
                 <button data-v="card">Card</button>
@@ -1246,6 +1258,10 @@
             <input type="checkbox" id="gear-autohide" class="switch">
           </label>
           <div class="row">
+            <span class="lbl">Quick tour<small>A one-minute look at what's where</small></span>
+            <button type="button" class="btn" id="tour-start">Start tour</button>
+          </div>
+          <div class="row">
             <span class="lbl">Animations<small>Reduced keeps everything still: no fades, glides, moving backgrounds or beams. Also lighter on your PC</small></span>
             <div class="seg sm" id="animations">
               <button data-v="auto" title="Reduced when Windows' &quot;Animation effects&quot; are off">Auto</button>
@@ -1334,5 +1350,6 @@
   <script src="motion.js"></script>
   <script src="extras.js"></script>
   <script src="canvas.js"></script>
+  <script src="tour.js"></script>
 </body>
 </html>

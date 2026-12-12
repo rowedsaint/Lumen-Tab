@@ -1456,3 +1456,68 @@ input[type=range]::-webkit-slider-thumb {
 :root[data-arranging][data-bar-at="bottom"] #toast { bottom: 84px; }
 /* the widget the arrow keys move */
 :root[data-arranging] #stage .drag-target.picked { outline-color: #00ddff; }
+
+/* ---------- the quick tour ---------- */
+#tour { position: fixed; inset: 0; z-index: 200; opacity: 0; transition: opacity .25s ease; }
+#tour.on { opacity: 1; }
+/* the spotlight: a clear hole, everything around it dimmed by its huge shadow */
+.tour-spot {
+  position: fixed; border-radius: 20px; pointer-events: none;
+  box-shadow: 0 0 0 2px rgb(255 255 255 / .55), 0 0 0 200vmax rgb(8 10 20 / .62);
+  transition: left .4s var(--ease-out), top .4s var(--ease-out), width .4s var(--ease-out), height .4s var(--ease-out), border-radius .4s var(--ease-out);
+}
+.tour-spot.none { box-shadow: 0 0 0 200vmax rgb(8 10 20 / .62); }
+.tour-card {
+  position: fixed; width: min(360px, calc(100vw - 32px)); padding: 18px 18px 14px; border-radius: 18px;
+  background: rgb(28 28 34 / .94); color: #fff; box-shadow: 0 18px 50px rgb(0 0 0 / .45);
+  transition: left .4s var(--ease-out), top .4s var(--ease-out);
+}
+.tour-count { font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: rgb(255 255 255 / .55); }
+.tour-card h3 { margin: 4px 0 6px; font-size: 18px; font-weight: 650; }
+.tour-text { margin: 0 0 14px; font-size: 14px; line-height: 1.5; color: rgb(255 255 255 / .82); }
+.tour-btns { display: flex; align-items: center; gap: 6px; }
+.tour-gap { flex: 1; }
+.tour-btns .tour-skip { background: transparent; color: rgb(255 255 255 / .6); padding-left: 4px; padding-right: 4px; }
+.tour-btns .tour-skip:hover { background: transparent; color: #fff; }
+
+/* "New here?" on the first open */
+#tour-offer {
+  position: fixed; z-index: 70; left: 50%; bottom: 28px; translate: -50% 16px; opacity: 0;
+  display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 18px; border-radius: 18px;
+  max-width: calc(100vw - 32px); background: rgb(28 28 34 / .92); color: #fff; box-shadow: 0 14px 40px rgb(0 0 0 / .4);
+  transition: opacity .3s ease, translate .35s var(--ease-out);
+}
+#tour-offer.on { opacity: 1; translate: -50% 0; }
+#tour-offer > div { display: flex; flex-direction: column; margin-right: 8px; font-size: 13.5px; }
+#tour-offer > div span { color: rgb(255 255 255 / .7); }
+.tour-text kbd {
+  display: inline-block; min-width: 1.6em; padding: 0 .4em; margin: 0 1px; border-radius: 5px; text-align: center;
+  font: 600 12.5px/1.55 var(--font); color: #fff; background: rgb(255 255 255 / .14); box-shadow: inset 0 -1px 0 rgb(255 255 255 / .12);
+}
+
+/* ---------- media helper setup (Customise → Media, when it's missing) ---------- */
+.helper-setup { padding: 4px 4px 2px; font-size: 13px; line-height: 1.5; }
+.helper-setup p { margin: 0 0 8px; }
+.helper-setup { min-width: 0; overflow-wrap: anywhere; }
+.helper-setup ol { margin: 0 0 8px; padding-left: 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.helper-setup a { color: var(--accent); }
+.cmd-row { display: flex; align-items: center; gap: 6px; margin-top: 5px; }
+.cmd-row code {
+  flex: 1; min-width: 0; padding: 6px 8px; border-radius: 7px; background: rgb(0 0 0 / .35);
+  font: 11.5px/1.4 ui-monospace, Consolas, monospace; overflow-x: auto; white-space: nowrap; scrollbar-width: none;
+  user-select: all;
+}
+#player-wrap.needs-setup #player { cursor: pointer; }
+#player-wrap.needs-setup .pl-artist { text-decoration: underline; text-underline-offset: 3px; }
+/* the looks on the tour's welcome step (the preview tiles from Customise → Themes) */
+.tour-looks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: -4px 0 14px; }
+.tour-look {
+  display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 0; border: 0; background: none;
+  color: rgb(255 255 255 / .75); font: 12px var(--font); cursor: pointer;
+}
+.tour-look .p-scene { width: 100%; }
+.tour-look:hover .p-scene { transform: scale(1.05); }
+.tour-look.active .p-scene { box-shadow: 0 0 0 2px #00ddff; }
+.tour-look.active { color: #fff; }
+/* a centred step dims less, so a look you pick shows behind the card */
+.tour-spot.none { box-shadow: 0 0 0 200vmax rgb(8 10 20 / .4); }

@@ -57,13 +57,13 @@ function restore(snap, label) {
   showToast(label);
 }
 
-function applyPreset(p) {
+function applyPreset(p, quiet) {   // quiet: no Undo toast (the tour's own picker)
   const before = snapshot();
   for (const k of LOOK_KEYS) S[k] = structuredClone(DEFAULTS[k]);
   Object.assign(S, structuredClone(p.v));
   for (const k of ["surfClock", "surfWeather", "surfSearch", "surfPlayer", "surfShortcuts"]) S[k] = "";
   save(); applyAll();
-  showToast(`${p.name} look applied`, "Undo", () => restore(before, "Back to how it was"));
+  if (!quiet) showToast(`${p.name} look applied`, "Undo", () => restore(before, "Back to how it was"));
 }
 
 /* ---------------- profiles ---------------- */
