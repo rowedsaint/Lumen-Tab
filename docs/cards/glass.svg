@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 380" width="1080" height="380">
+  <defs>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8e7cf0"/><stop offset="1" stop-color="#c77de0"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="1078" height="378" rx="26" fill="#161b22" stroke="#262c36" stroke-width="1.5"/>
+  <rect x="40" y="1" width="160" height="3" rx="1.5" fill="url(#accent)" opacity=".9"/>
+  <g font-family="'Segoe UI Variable Text','Segoe UI',-apple-system,BlinkMacSystemFont,Inter,Roboto,'Helvetica Neue',Arial,sans-serif">
+  <rect x="50" y="50" width="83" height="30" rx="15" fill="#262c36"/>
+  <text x="91.5" y="70.04" text-anchor="middle" font-size="14" letter-spacing="1.6" fill="#9198a1">STYLE</text>
+  <text x="50" y="132" font-size="32" fill="#f0f6fc">Glass</text>
+  <text x="50" y="172" font-size="19" fill="#9198a1">tune the frosted surface for everything at once, or widget by widget.</text>
+  <text x="50" y="262" font-size="36" fill="#f0f6fc">5</text>
+  <text x="50" y="292" font-size="17" fill="#9198a1">surface styles</text>
+  <text x="295" y="262" font-size="36" fill="#f0f6fc">6</text>
+  <text x="295" y="292" font-size="17" fill="#9198a1">glass sliders</text>
+  <text x="540" y="262" font-size="36" fill="#f0f6fc">3</text>
+  <text x="540" y="292" font-size="17" fill="#9198a1">border controls</text>
+  <text x="785" y="262" font-size="36" fill="#f0f6fc">2</text>
+  <text x="785" y="292" font-size="17" fill="#9198a1">text colours</text>
+  <text x="50" y="342" font-size="15" fill="#6e7681">customise → style</text>
+  </g>
+</svg>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 530 210" width="530" height="210">
+  <defs>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#c77de0"/><stop offset="1" stop-color="#ff7ac6"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="528" height="208" rx="26" fill="#161b22" stroke="#262c36" stroke-width="1.5"/>
+  <rect x="36" y="1" width="132.5" height="3" rx="1.5" fill="url(#accent)" opacity=".9"/>
+  <g font-family="'Segoe UI Variable Text','Segoe UI',-apple-system,BlinkMacSystemFont,Inter,Roboto,'Helvetica Neue',Arial,sans-serif">
+  <rect x="36" y="34" width="79" height="28" rx="14" fill="#262c36"/>
+  <text x="75.5" y="52.68" text-anchor="middle" font-size="13" letter-spacing="1.6" fill="#9198a1">MEDIA</text>
+  <text x="36" y="112" font-size="26" fill="#f0f6fc">Now playing</text>
+  <text x="36" y="146" font-size="17" fill="#9198a1">What's playing on your PC, with lyrics</text>
+  <text x="36" y="171" font-size="17" fill="#9198a1">and an audio visualiser.</text>
+  </g>
+</svg>
