@@ -6,7 +6,7 @@ Lumen Tab is a new tab page for Firefox. It has no accounts, no analytics, no ad
 
 ## What stays on your computer
 
-- **Your settings, images, videos and profiles** are saved in your browser's own storage (`storage.local` and IndexedDB). They never leave your computer unless you export them yourself.
+- **Your settings, images, videos and profiles** are saved in your browser's own storage (`storage.local`, IndexedDB, and a small copy of the tab's title, icon and background in `localStorage` so a new tab opens instantly). They never leave your computer unless you export them yourself.
 - **Bookmarks, most visited sites and recently closed tabs** are read only when you turn those widgets on, after Firefox asks you. They are shown on the page and not sent anywhere.
 - **The media helper** (optional, Windows only) is a small program you install yourself. It reads what Windows' media controls show (song title, artist, cover art) and, if you turn on the visualiser, the volume of your speaker output (never the microphone). It passes this only to Lumen Tab and never connects to the internet. The last song shown is kept in Firefox's memory until Firefox closes.
 
@@ -37,7 +37,7 @@ Lumen Tab always has `storage` and `unlimitedStorage` (so large background image
 
 ## Removing your data
 
-Removing Lumen Tab from Firefox deletes everything it stored. To remove the media helper, run `native\uninstall.ps1`; it also deletes the helper's cache in `%LOCALAPPDATA%\Lumen Tab`.
+Removing Lumen Tab from Firefox deletes everything it stored. The media helper is installed in `%LOCALAPPDATA%\Lumen Tab\helper`; to remove it, run `uninstall.ps1` from there (or from the helper zip). It deletes the helper, its registration with Firefox and the visualiser's cache in `%LOCALAPPDATA%\Lumen Tab`.
 
 ## Questions
 

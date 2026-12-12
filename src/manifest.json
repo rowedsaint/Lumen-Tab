@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Lumen Tab – Glass New Tab",
   "version": "1.2.0",
-  "description": "A beautiful, fully customisable new tab for Firefox with a frosted liquid-glass look. Themes and profiles, a clock, weather, calendar, timers, a media player with visualiser, shortcut folders and free arrangement.",
+  "description": "A beautiful, fully customisable new tab for Firefox with a liquid-glass look. Themes and profiles, a clock, weather, calendar, timers, a media player with visualiser, shortcut folders and free arrangement.",
   "icons": {
     "48": "icons/icon.svg",
     "96": "icons/icon.svg"

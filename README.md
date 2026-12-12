@@ -15,7 +15,7 @@
 
 <br>
 
-Lumen Tab replaces Firefox's new tab with a page where your clock, widgets, search bar and shortcuts float on frosted glass, inspired by Apple's Liquid Glass. Pick one of thirteen arrangements, or place every widget yourself like icons on a phone's home screen.
+Lumen Tab replaces Firefox's new tab with a page where your clock, widgets, search bar and shortcuts float on glass, inspired by Apple's Liquid Glass. Pick one of thirteen arrangements, or place every widget yourself like icons on a phone's home screen.
 
 No accounts. No analytics. No servers. Just HTML, CSS and vanilla JavaScript.
 
@@ -62,19 +62,20 @@ Moving anything by hand switches to Custom, starting from exactly what was on sc
 
 | In Arrange mode | |
 |---|---|
-| **Drag** a widget | Move it. Drop it on another and it slides to the nearest clear spot |
-| **Drag a corner dot** (top right or bottom left) | Outwards for wider or taller, diagonally to grow the contents too. The opposite corner stays put |
+| **Drag** a widget | Move it anywhere, over other widgets too. The one you moved or clicked last is on top |
+| **Drag a corner dot** (top right or bottom left) | Outwards for wider or taller, diagonally to grow the contents too. The opposite corner stays put, and nothing blocks it |
 | <kbd>Shift</kbd> while resizing | Keep the shape |
 | **Double-click** a corner dot | Back to its normal size |
 | <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> | Nudge the last widget you touched by 1 px (<kbd>Shift</kbd>: 10 px) |
 | **⊖** | Take it off the page (with Undo) |
+| **+ Widgets**, then a widget that's already on the page | Bring it to the front, for one hidden under others |
 | <kbd>Ctrl</kbd> <kbd>Z</kbd> | Undo the last move, resize, nudge, size change or removal (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd> or <kbd>Ctrl</kbd> <kbd>Y</kbd> to redo) |
 | <kbd>Alt</kbd> while dragging | Smart guides off for this drag |
 | **Reset positions** | Start again from the Centered arrangement |
 
 </details>
 
-**Smart guides** line widgets up with each other's edges and middles, a tidy 24 px apart, with the middle of the screen, or with a margin in from each edge. Spots are kept relative to the screen, so a widget in a corner stays in that corner on any window size, and on a smaller window widgets make room for each other instead of piling up.
+**Smart guides** line widgets up with each other's edges and middles, a tidy 24 px apart, with the middle of the screen, or with a margin in from each edge. Spots are kept relative to the screen, so a widget in a corner stays in that corner on any window size, and on a smaller window widgets make room for each other instead of piling up (widgets you put on top of each other on purpose stay that way).
 
 <br>
 
@@ -117,7 +118,7 @@ Everything lives in one panel behind the ⚙️ button, in eleven tabs: Themes, 
 <details>
 <summary><b>Glass</b></summary>
 
-- **Surface**: Liquid glass, Frosted, Solid, Outline or None, for everything or **per widget**
+- **Surface**: Liquid glass, Matte, Solid, Outline or None, for everything or **per widget**
 - **Frost**, **opacity**, **saturation**, **shine**, **tint** and **shadow**
 - **Corner radius**, shared or **per widget**
 - **Border** width, colour and opacity
@@ -215,17 +216,21 @@ It updates by itself. Lumen Tab needs Firefox 128 or newer. For the media player
 
 The player shows and controls whatever Windows' own media controls see: Spotify, Apple Music, YouTube or SoundCloud in a browser tab, and other apps. A browser extension can't reach those apps by itself, so Lumen Tab comes with a small helper that runs on your PC. It uses Windows' built-in PowerShell, so there's nothing else to install.
 
-1. Download **[lumen-tab-helper.zip](https://github.com/rowedsaint/Lumen-Tab/releases/latest/download/lumen-tab-helper.zip)** from the latest release and unzip it somewhere it can stay.
-2. Open PowerShell in that folder (Shift + right-click → *Open PowerShell window here*) and run:
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File native\install.ps1
+1. In Lumen Tab, turn on **Customise → Widgets → Media player**. Firefox asks to let Lumen Tab talk to other programs on your computer; allow it.
+2. Press <kbd>Windows</kbd> <kbd>R</kbd>, paste this and press <kbd>Enter</kbd> (the player shows the same command, with a Copy button):
    ```
-3. In Lumen Tab, turn on **Customise → Widgets → Media player**. Firefox asks to let Lumen Tab talk to other programs on your computer; allow it.
-4. Play something. **Helper** in the player settings should say *Connected*.
+   powershell -ExecutionPolicy Bypass -c "irm https://github.com/rowedsaint/Lumen-Tab/releases/latest/download/get-helper.ps1|iex"
+   ```
+   It downloads the helper from the latest release, puts it in `%LOCALAPPDATA%\Lumen Tab\helper` and registers it with Firefox. No admin rights needed.
+3. Go back to Firefox: the player connects by itself. **Helper** in the player settings should say *Connected*.
 
-You don't have to remember this: while the helper is missing, the player says so, and clicking it opens these steps with a Copy button and a *Try again* button.
+Rather not paste a command? Download **[lumen-tab-helper.zip](https://github.com/rowedsaint/Lumen-Tab/releases/latest/download/lumen-tab-helper.zip)**, unzip it and double-click **Install.cmd**. Either way, the downloaded files can be deleted afterwards.
 
-To remove it, run `native\uninstall.ps1` the same way. If you move the folder, run the installer again. The helper was renamed along with the project (from `frosted_media` to `lumen_media`), so if you set it up before that, run the installer once more; it also tidies away the old one.
+You don't have to remember this: while the helper is missing, the player says so, and clicking it opens these steps.
+
+To remove it, run `uninstall.ps1` in `%LOCALAPPDATA%\Lumen Tab\helper` (right-click → *Run with PowerShell*).
+
+**If the player still says it can't connect:** the message in Customise → Media says why. *Not installed* means Firefox can't find the helper: run the setup again. *Couldn't start* means it's registered but won't run, usually because the folder it was installed from was moved or deleted (older setups ran straight from the unzipped folder): run the setup again. The player needs Windows 10 (1809 or later) or Windows 11.
 
 > [!NOTE]
 > The helper is Windows-only for now. It only answers Lumen Tab, sends nothing over the network, and only runs while a new tab with the player is open. Running from the source code? Run the installer from the repo folder instead: it then uses the id in `src/manifest.json`, so it answers your copy (run it again if you change the id).

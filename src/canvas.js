@@ -36,9 +36,32 @@ function canvasFrac(x, y, w, h) {
   const fx = sx > 0 ? (x - mx) / sx : .5, fy = sy > 0 ? (y - my) / sy : .5;
   return [+Math.min(1, Math.max(0, fx)).toFixed(4), +Math.min(1, Math.max(0, fy)).toFixed(4)];
 }
-function canvasXY([fx, fy], w, h) {
-  const [mx, sx] = canvasSpan(w, innerWidth), [my, sy] = canvasSpan(h, innerHeight);
+function canvasXY([fx, fy], w, h, W = innerWidth, H = innerHeight) {
+  const [mx, sx] = canvasSpan(w, W), [my, sy] = canvasSpan(h, H);
   return [mx + fx * sx, my + fy * sy];
+}
+
+/* Widgets may sit on top of each other: you put them there, so they stay. The one you moved or
+   stretched last is on top. S.canvasZ is the stacking order, bottom first. */
+function raiseCanvas(name) {
+  S.canvasZ = [...(S.canvasZ || []).filter(n => n !== name && n in DRAG_TARGETS), name];
+  applyCanvasZ();
+}
+function applyCanvasZ() {
+  const z = S.canvasZ || [];
+  for (const n of Object.keys(DRAG_TARGETS)) {
+    const i = z.indexOf(n);
+    for (const el of widgetsFor(n)) i < 0 ? el.style.removeProperty("--cz") : el.style.setProperty("--cz", i + 1);
+  }
+}
+// S.canvasView is the window size the spots were arranged at. Arranging at another size starts from
+// what's on screen now (a smaller window may have moved a widget out of another's way).
+function claimCanvas() {
+  if (!isCanvas()) return;
+  const v = S.canvasView;
+  if (v && v[0] === innerWidth && v[1] === innerHeight) return;
+  S.canvas = { ...S.canvas, ...bakeCanvas() };
+  S.canvasView = [innerWidth, innerHeight];
 }
 
 // Measure widgets as they'll be once their animations are done: a widget fading in, gliding over or
@@ -103,36 +126,39 @@ function badOverlap(a, b) {
 let canvasDrop = null;   // { name, x, y }: a widget dragged in from the gallery, waiting to appear
 function layoutCanvas() { return settledMeasure(layoutCanvasNow); }
 function layoutCanvasNow() {
+  // not before the settings are on the page (until then every widget shows, and hidden ones would get spots)
+  if (!("layout" in root.dataset)) return;
   const items = Object.keys(DRAG_TARGETS).flatMap(n => widgetsFor(n).map(el => [n, el]));
   if (!isCanvas()) {
     for (const [, el] of items) if ("cv" in el.dataset) { delete el.dataset.cv; el.style.removeProperty("left"); el.style.removeProperty("top"); }
     return;
   }
   const k = S.scale / 100;
+  applyCanvasZ();
   const live = items.filter(([n, el]) => !el.classList.contains("hidden") && !(sizing && sizing.name === n));
   // measure each from 0, 0, then put it where it belongs
   for (const [, el] of live) { el.dataset.cv = ""; el.style.left = "0px"; el.style.top = "0px"; }
   const placed = reservedRects(), later = [], reserved = placed.length;
   if (sizing) placed.push(visualRect(sizing.name, sizing.el));
+  // the window it was arranged in, and whether this one is smaller
+  const view = S.canvasView, smaller = !view || innerWidth < view[0] || innerHeight < view[1];
+  const box = (x, y, w, h) => ({ left: x, top: y, right: x + w, bottom: y + h });
   for (const [n, el] of live) {
     const t = canvasTarget(n);
     if (!t) continue;
     const r = visualRect(n, t), { w, h } = rectWH(r);
     if (!S.canvas?.[n]) { later.push([n, el, r, w, h]); continue; }
     let [x, y] = canvasXY(S.canvas[n], w, h);
-    // on a smaller window it may land well on top of one placed before it: show it in the nearest clear
-    // spot instead (its saved spot stays, for when the window is big again). Not while you're dragging.
-    if (!drag && !sizing && placed.slice(reserved).some(q => badOverlap({ left: x, top: y, right: x + w, bottom: y + h }, q))) {
+    // where it was when you arranged it: overlaps you made on purpose stay
+    const was = view ? box(...canvasXY(S.canvas[n], w, h, view[0], view[1]), w, h) : null;
+    // A smaller window can squeeze a widget on top of another one that it wasn't on before: show it in
+    // the nearest clear spot instead (its saved spot stays, for when the window is big again).
+    if (!drag?.started && !sizing && smaller && placed.slice(reserved).some(q => badOverlap(box(x, y, w, h), q) && !(was && q.was && badOverlap(was, q.was)))) {
       [x, y] = freeSpot(w, h, placed, { x: x + w / 2, y: y + h / 2 }, GAP * 2 + 6);
-    }
-    // keep clear of the ⚙️ button: step up out of its way (or left, if there's no room above)
-    for (const q of placed.slice(0, reserved)) {
-      if (!(x < q.right && q.left < x + w && y < q.bottom && q.top < y + h)) continue;
-      if (q.top - h >= CANVAS_MARGIN / 2) y = Math.min(y, q.top - h); else x = Math.min(x, q.left - w);
     }
     el.style.left = (x - r.left) / k + "px";
     el.style.top = (y - r.top) / k + "px";
-    placed.push({ left: x, top: y, right: x + w, bottom: y + h });
+    placed.push({ ...box(x, y, w, h), was });
   }
   // newly shown widgets find a spot with room around it
   for (const [n, el, r, w, h] of later) {
@@ -176,17 +202,6 @@ function canvasPin(name, x, y) {
     el.style.top = (parseFloat(el.style.top) || 0) + (y - r.top) / k + "px";
   }
 }
-// dropped on top of another one: slide over to the nearest spot that's clear, like icons on a home screen
-function canvasSettle(name) {
-  if (!isCanvas() || !coversOthers(name)) return;
-  const t = canvasTarget(name), r = settledMeasure(() => visualRect(name, t)), { w, h } = rectWH(r);
-  const taken = [...otherRects(name), ...reservedRects()];
-  const [x, y] = freeSpot(w, h, taken, { x: r.left + w / 2, y: r.top + h / 2 }, GAP * 2 + 6);
-  flipMove(widgetsFor(name).filter(el => !el.classList.contains("hidden")), () => {
-    S.canvas = { ...S.canvas, [name]: canvasFrac(x, y, w, h) };
-    layoutCanvas();
-  }, S.scale / 100);
-}
 // after a stretch: it grew from its top left corner, so remember the spot it ended up in
 function canvasRemember(name) { settledMeasure(() => rememberNow(name)); }
 function rememberNow(name) {
@@ -211,7 +226,7 @@ function bakeNow() {
   return out;
 }
 const layoutLabel = v => $(`#layout-pick button[data-v="${v}"]`)?.textContent.trim() || v;
-const canvasUndoState = () => ({ layout: S.layout, canvas: S.canvas, offsets: S.offsets, boxes: S.boxes });
+const canvasUndoState = () => ({ layout: S.layout, canvas: S.canvas, canvasView: S.canvasView, offsets: S.offsets, boxes: S.boxes });
 function restoreCanvasState(st) { Object.assign(S, st); save(); applyLayout(); syncSegments(); }
 
 // Moving or stretching anything by hand switches to Custom, starting from exactly what's on screen.
@@ -219,6 +234,7 @@ function enterCustom() {
   if (isCanvas()) return;
   const before = canvasUndoState(), from = layoutLabel(S.layout);
   S.canvas = bakeCanvas();
+  S.canvasView = [innerWidth, innerHeight];
   S.offsets = {};
   S.layout = "custom";
   applyLayout();
@@ -233,6 +249,7 @@ function resetCanvas() {
     S.layout = "center"; S.offsets = {};
     applyLayout(); fitSides();
     S.canvas = bakeCanvas();
+    S.canvasView = [innerWidth, innerHeight];
     S.layout = "custom";
     applyLayout();
   }, S.scale / 100);
@@ -245,7 +262,7 @@ $("#layout-pick").addEventListener("click", e => {
   const b = e.target.closest('button[data-v="custom"]');
   if (!b || isCanvas()) return;
   // the first time, start from the arrangement on screen now
-  if (!Object.keys(S.canvas || {}).length) S.canvas = bakeCanvas();
+  if (!Object.keys(S.canvas || {}).length) { S.canvas = bakeCanvas(); S.canvasView = [innerWidth, innerHeight]; }
   S.offsets = {};
   setTimeout(() => showToast("Custom: place widgets anywhere", "Arrange", () => { togglePanel(false); setArranging(true); }));
 }, true);
@@ -253,6 +270,7 @@ $("#layout-pick").addEventListener("click", e => {
 /* ---------------- adding and removing ---------------- */
 // switch a widget on or off through its own switch, so permission prompts and side effects all happen
 async function setShown(name, on) {
+  syncIfStale();   // (the switches must show the settings before one is flipped)
   const ids = name === "clock" && !on ? ["show-clock", "show-greeting"] : [CANVAS_TOGGLES[name]];
   for (const id of ids) {
     const el = document.getElementById(id);
@@ -272,15 +290,15 @@ async function setShown(name, on) {
 const isShown = n => widgetsFor(n).some(el => !el.classList.contains("hidden"));
 
 async function addWidget(name, at) {
-  if (at) {
-    if (!isCanvas()) enterCustom();
-    canvasDrop = { name, ...at };
-    S.canvas = { ...S.canvas }; delete S.canvas[name];
-  } else if (isCanvas()) {
+  if (at && !isCanvas()) enterCustom();
+  if (isCanvas()) {
+    claimCanvas();
+    if (at) canvasDrop = { name, ...at };
     S.canvas = { ...S.canvas }; delete S.canvas[name];   // a fresh spot with room around it
   }
   const ok = await setShown(name, true);
   if (!ok) { canvasDrop = null; return; }
+  if (isCanvas()) raiseCanvas(name);
   if ("arranging" in root.dataset) setArranging(true);   // handles on the new one too
   renderGallery();
 }
@@ -314,6 +332,8 @@ document.addEventListener("keydown", e => {
   e.preventDefault();
   rememberArrange(`nudge ${ORDER_NAMES[picked] || picked}`, undefined, "nudge:" + picked);   // a run of nudges is one step
   enterCustom();
+  claimCanvas();
+  raiseCanvas(picked);
   const t = canvasTarget(picked);
   if (!t) return;
   const r = settledMeasure(() => visualRect(picked, t)), { w, h } = rectWH(r), step = e.shiftKey ? 10 : 1;
@@ -342,10 +362,10 @@ function renderGallery() {
     tile.type = "button";
     tile.className = "gal-tile" + (on ? " on" : "");
     tile.dataset.name = n;
-    tile.title = on ? `${label} is on the page` : `Click to add, or drag it onto the page`;
+    tile.title = on ? `${label} is on the page: click to bring it to the front` : `Click to add, or drag it onto the page`;
     tile.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg><b></b><small></small><i aria-hidden="true"></i>`;
     tile.querySelector("b").textContent = label;
-    tile.querySelector("small").textContent = on ? "On the page" : sub;
+    tile.querySelector("small").textContent = on ? "On the page · click to bring forward" : sub;
     return tile;
   }));
 }
@@ -399,8 +419,25 @@ gallery.addEventListener("pointerup", e => {
     addWidget(d.name, { x: e.clientX, y: e.clientY });
   } else if (!d.on) {
     addWidget(d.name);
+  } else {
+    bringToFront(d.name);
   }
 });
+// a widget hidden under others can always be found: its tile brings it up, picked for the arrow keys
+function bringToFront(name) {
+  closeGallery();
+  if (!isCanvas()) return;
+  raiseCanvas(name);
+  save();
+  const t = canvasTarget(name);
+  if (!t) return;
+  $$(".drag-target.picked").forEach(el => el.classList.remove("picked"));
+  t.classList.add("picked");
+  picked = name;
+  t.classList.remove("cv-found");
+  void t.offsetWidth;   // (restart the flash)
+  t.classList.add("cv-found");
+}
 gallery.addEventListener("pointercancel", () => { galDrag?.ghost?.remove(); galDrag = null; gallery.classList.remove("away"); });
 onSync.push(renderGallery);
 addEventListener("resize", queueFit);

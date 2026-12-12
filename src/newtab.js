@@ -35,6 +35,8 @@ const DEFAULTS = {
   surfShortcuts: "",
   offsets: {},             // arrange mode: { widget: [x, y] } in screen px
   canvas: {},              // Custom arrangement: { widget: [x, y] }, each 0–1 of the free room across / down
+  canvasView: null,        // the window [width, height] the canvas was arranged in
+  canvasZ: [],             // Custom stacking order, bottom first: overlapping widgets show the last one moved on top
   sizes: {},               // per widget zoom in %, e.g. { clock: 120 }; missing = 100
   boxes: {},               // per widget stretch: { clock: [width, height] } in CSS px, null = natural
   schedOn: false,          // day & night looks
@@ -294,11 +296,9 @@ function applyBackground() {
     if (S.gradAnimate) bg.classList.add("animate");
   } else if (S.bgType === "image") {
     const img = S.imageHistory.find(i => i.id === S.image);
-    if (!img) bg.style.backgroundColor = S.bgColor;
-    else if (img.src.startsWith("idb:")) {   // a big or animated file, kept in IndexedDB
-      bg.style.backgroundColor = S.bgColor;
-      mediaUrl(img.src).then(u => { if (S.bgType === "image" && S.image === img.id) bg.style.backgroundImage = `url("${u}")`; }).catch(() => {});
-    } else bg.style.backgroundImage = `url("${img.src.replace(/"/g, "%22")}")`;
+    bg.style.backgroundColor = S.bgColor;
+    // (a photo in IndexedDB, or a link: drawn once it's decoded, the last tab's stand-in until then)
+    if (img) mediaUrl(img.src).then(u => showBgPhoto(img.id, u)).catch(() => root.style.removeProperty("--boot-img"));
   } else if (S.bgType === "video") {
     bg.style.backgroundColor = "#000";   // behind the video while it loads
   } else if (S.bgType === "live") {
@@ -306,7 +306,59 @@ function applyBackground() {
   }
   bg.style.filter = S.bgBlur ? `blur(${S.bgBlur}px)` : "";
   $("#bg-dim").style.opacity = S.bgDim / 100;
+  dropBoot(!(S.bgType === "image" && S.imageHistory.some(i => i.id === S.image)));
   for (const fn of onBackground) fn();
+}
+
+/* ---------------- quick start ----------------
+   boot.js draws the last tab's background, title and icon from a small copy in localStorage before
+   anything else runs (reading the settings takes a moment). Keep that copy current, and take its
+   stand-ins away once the real ones are drawn. */
+const BOOT_KEY = "lumen-boot";
+let bootThumb = null;   // { id, url }: a tiny copy of the background photo, for the next tab to show at once
+try {
+  const prev = JSON.parse(localStorage.getItem(BOOT_KEY));
+  if (prev?.thumbId) bootThumb = { id: prev.thumbId, url: prev.img };
+} catch {}
+function dropBoot(withImage) {
+  for (const v of ["--boot-color", "--boot-blur", "--boot-dim", ...(withImage ? ["--boot-img"] : [])]) root.style.removeProperty(v);
+}
+let bootTimer;
+function writeBoot() {
+  clearTimeout(bootTimer);
+  bootTimer = setTimeout(() => {
+    const t = S.bgType, b = { title: tabTitleChars().join(""), icon: faviconHref(), dim: String(S.bgDim / 100) };
+    if (S.bgBlur) b.blur = `blur(${S.bgBlur}px)`;
+    b.color = t === "video" ? "#000" : t === "live" ? S.liveBase : S.bgColor;
+    if (t === "gradient") b.img = `linear-gradient(${S.gradAngle}deg, ${S.gradA}, ${S.gradB})`;
+    else if (t === "image") {
+      const img = S.imageHistory.find(i => i.id === S.image);
+      if (img && /^https?:/i.test(img.src)) b.img = `url("${img.src.replace(/"/g, "%22")}")`;   // (the browser has it cached)
+      else if (img && bootThumb?.id === img.id) { b.img = bootThumb.url; b.thumbId = img.id; }
+    }
+    try { localStorage.setItem(BOOT_KEY, JSON.stringify(b)); } catch {}
+  }, 300);
+}
+onSave.push(writeBoot);
+// the photo is ready: draw it (decoded first, so it appears in one go), drop the stand-in, and keep
+// a tiny copy for the next new tab
+function showBgPhoto(id, u) {
+  const im = new Image();
+  im.src = u;
+  im.decode().catch(() => {}).then(() => {
+    if (S.bgType !== "image" || S.image !== id) return;
+    $("#bg").style.backgroundImage = `url("${u.replace(/"/g, "%22")}")`;
+    root.style.removeProperty("--boot-img");
+    if (bootThumb?.id === id || !im.naturalWidth) return;
+    try {
+      const c = document.createElement("canvas"), k = 48 / Math.max(im.naturalWidth, im.naturalHeight);
+      c.width = Math.max(1, Math.round(im.naturalWidth * k));
+      c.height = Math.max(1, Math.round(im.naturalHeight * k));
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+      bootThumb = { id, url: `url("${c.toDataURL("image/jpeg", .7)}")` };
+      writeBoot();
+    } catch { /* another site's picture can't be copied: the next tab waits for it instead */ }
+  });
 }
 
 // [setting, elements] that carry a surface; the settings button just follows the main one
@@ -315,7 +367,7 @@ const SURF_TARGETS = [
   ["surfPlayer", "#player-wrap"], ["surfShortcuts", "#shortcuts"],
   [null, "#open-settings, #calendar, #worldclock, #timer, #recent, #bookmarks, #folder-pop, #suggest"],
 ];
-const SURFACES = { glass: "Liquid glass", frosted: "Frosted", solid: "Solid", outline: "Outline", none: "None" };
+const SURFACES = { glass: "Liquid glass", frosted: "Matte", solid: "Solid", outline: "Outline", none: "None" };
 for (const sel of $$(".surf-pick")) {
   sel.add(new Option("Same as above", ""));
   for (const [v, label] of Object.entries(SURFACES)) sel.add(new Option(label, v));
@@ -480,7 +532,8 @@ const DRAG_TARGETS = {   // widget -> the visible part you grab
 };
 /* ---------------- widget sizes ----------------
    Each widget can be scaled on its own (Layout → Widget sizes, or its corner in Arrange mode).
-   The scale is visual only, so nothing else moves; it stops before it would cover another widget. */
+   The scale is visual only, so nothing else moves. In the ready-made arrangements it stops before it would
+   cover another widget; on the free Custom canvas widgets may overlap. */
 const sizeOf = name => (S.sizes?.[name] || 100) / 100;
 function setSize(name, ws) {
   for (const el of $$(DRAG_TARGETS[name])) el.style.setProperty("--ws", ws);
@@ -574,7 +627,7 @@ function setArranging(on) {
 /* ---------------- undo / redo for arranging ----------------
    Ctrl+Z (⌘Z) takes back the last move, resize, nudge, size or removal; Ctrl+Shift+Z or Ctrl+Y redoes it.
    Each step keeps where everything was before it: the arrangement, spots, offsets, sizes and boxes. */
-const arrangeState = () => structuredClone({ layout: S.layout, canvas: S.canvas, offsets: S.offsets, sizes: S.sizes, boxes: S.boxes });
+const arrangeState = () => structuredClone({ layout: S.layout, canvas: S.canvas, canvasView: S.canvasView, offsets: S.offsets, sizes: S.sizes, boxes: S.boxes });
 const arrangePast = [], arrangeFuture = [];
 let lastStep = null;
 // before: the state from before the change (taken now if left out). Steps of one group close together
@@ -648,11 +701,6 @@ function applyBoxes() {
   // stretched boxes belong to the Custom canvas; the ready-made arrangements size things themselves
   for (const name of Object.keys(DRAG_TARGETS)) { const [w, h] = S.layout === "custom" && S.boxes?.[name] || []; setBox(name, w, h); }
 }
-// Is this widget touching another one right now? Measured, so layouts where things reflow are handled too.
-function coversOthers(name) {
-  const mine = $$(DRAG_TARGETS[name]).filter(e => e.getBoundingClientRect().width).map(e => visualRect(name, e));
-  return otherRects(name).some(q => mine.some(m => m.left < q.right + GAP && q.left - GAP < m.right && m.top < q.bottom + GAP && q.top - GAP < m.bottom));
-}
 // how far a widget's right (or bottom) edge moves on screen for each CSS px of size: zoom, scale and
 // centring all change it, so try it and see
 function edgeRate(el, axis) {
@@ -696,6 +744,7 @@ function applySizeState(s, W, H) {
 document.addEventListener("pointerdown", e => {
   const handle = e.target.closest?.(".rs-handle");
   if (!handle || !("arranging" in root.dataset) || e.button !== 0) return;
+  endSizing(); endDrag();   // one left over from a release we never saw
   e.preventDefault();
   e.stopImmediatePropagation();   // a resize, not a move
   const target = handle.parentElement;
@@ -703,6 +752,8 @@ document.addEventListener("pointerdown", e => {
   const west = handle.dataset.dir.includes("w"), north = handle.dataset.dir.includes("n");   // which edges the pointer moves
   const before = arrangeState();   // for Ctrl+Z
   enterCustom();   // on the free canvas the others stay exactly where they are
+  claimCanvas();
+  raiseCanvas(name);
   const r = target.getBoundingClientRect(), z0 = sizeOf(name), k = S.scale / 100;
   // how far the right/bottom edge moves per px of width/height: 1 when the left edge stays put, ½ when centred
   const ex = edgeRate(target, "x"), ey = edgeRate(target, "y");
@@ -717,14 +768,15 @@ document.addEventListener("pointerdown", e => {
   sizing = {
     name, el: target, pin, west, north, before, sx: e.clientX, sy: e.clientY, z0, W0: r.width, H0: r.height, Wn: Math.min(r.width, nat.width) || r.width, Hn: Math.min(r.height, nat.height) || r.height,
     X0: west ? r.left : r.right, Y0: north ? r.top : r.bottom, ax, ay,
-    lines: snapLines(name), covered: coversOthers(name), ok: [r.width, r.height],
+    lines: snapLines(name),
   };
-  target.setPointerCapture(e.pointerId);   // (the handle itself may have been rebuilt by the switch to Custom)
+  try { target.setPointerCapture(e.pointerId); } catch {}   // (the handle itself may have been rebuilt by the switch to Custom)
   target.classList.add("sizing");
 }, true);
 
 document.addEventListener("pointermove", e => {
   if (!sizing) return;
+  if (!e.buttons) return endSizing();   // let go outside the window: the release never came
   const s = sizing;
   let gx = null, gy = null;
   // where the moving edges go: left or right, top or bottom
@@ -748,47 +800,28 @@ document.addEventListener("pointermove", e => {
     if (Math.abs(e.clientY - s.sy) > 3) H = Math.max(20, H + (s.north ? r.top - Y : Y - r.bottom) / s.ay);
     applySizeState(s, W, H);
   }
-  // it may not cover another widget: back off to the biggest size between the last good one and this
-  const [W1, H1] = s.ok;
-  const shrinking = W <= W1 && H <= H1;
-  if (!(s.covered && shrinking) && coversOthers(s.name)) {
-    let lo = 0, hi = 1;
-    for (let i = 0; i < 10; i++) {
-      const mid = (lo + hi) / 2;
-      applySizeState(s, W1 + (W - W1) * mid, H1 + (H - H1) * mid);
-      coversOthers(s.name) ? hi = mid : lo = mid;
-    }
-    W = W1 + (W - W1) * lo; H = H1 + (H - H1) * lo;
-    applySizeState(s, W, H);
-    blockedFlash(s.el);
-    gx = gy = null;
-  }
-  s.ok = [W, H];
+  // (it may grow over other widgets: on the free canvas nothing blocks it, and it stays on top)
   s.state = sizeState(s, W, H);
   showGuides(gx, gy, s.el.getBoundingClientRect());
 }, true);
 
-document.addEventListener("pointerup", () => {
+function endSizing() {
   if (!sizing) return;
   const s = sizing;
   sizing = null;
   s.el.classList.remove("sizing");
   showGuides(null, null);
-  if (!s.state) return;
+  if (!s.state) return save();   // (just a press: it still came to the top)
   rememberArrange(`resize ${ORDER_NAMES[s.name] || s.name}`, s.before);
   S.sizes = { ...S.sizes, [s.name]: Math.round(s.state.z * 100) };
   if (S.sizes[s.name] === 100) delete S.sizes[s.name];
   S.boxes = { ...S.boxes, [s.name]: [s.state.w, s.state.h] };
   applySizes(); applyBoxes();
   canvasRemember(s.name);   // keep it where it ended up
-  // rounding to whole px / % can tip it a hair over a neighbour: trim it back
-  for (let i = 0; i < 40 && !s.covered && coversOthers(s.name); i++) {
-    const [w, h] = S.boxes[s.name];
-    S.boxes[s.name] = [Math.max(40, w - 2), Math.max(24, h - 1)];
-    applyBoxes();
-  }
   save(); renderSizeList(); queueFit(); syncSegments();
-}, true);
+}
+document.addEventListener("pointerup", endSizing, true);
+document.addEventListener("pointercancel", endSizing, true);
 
 document.addEventListener("dblclick", e => {
   const handle = e.target.closest?.(".rs-handle");
@@ -843,7 +876,7 @@ function renderSizeList() {
     input.addEventListener("input", () => {
       const p = sizeProbe(name);
       const want = +input.value / 100;
-      const ws = p ? fitSize(p, want) : want;
+      const ws = p && S.layout !== "custom" ? fitSize(p, want) : want;   // (the free canvas lets widgets overlap)
       if (want > ws + .01) { blockedFlash(p.el); input.value = Math.floor(ws * 20) * 5; }   // snap back to what fits
       const v = +input.value;
       rememberArrange(`${ORDER_NAMES[name]} size`, undefined, "size:" + name);   // one step per slide
@@ -866,39 +899,68 @@ function resetOffsets(names = Object.keys(DRAG_TARGETS)) {
   applyOffsets(); save();
 }
 
+/* Moving: press a widget and drag it anywhere, over other widgets too (it goes on top).
+   A press that doesn't move (a click, to pick it for the arrow keys) changes nothing. */
 let drag = null;
 document.addEventListener("pointerdown", e => {
   if (!("arranging" in root.dataset) || e.button !== 0) return;
+  endSizing(); endDrag();   // one left over from a release we never saw: a new press always works
   const target = e.target.closest(".drag-target");
   if (!target) return;
   const name = Object.keys(DRAG_TARGETS).find(n => target.matches(DRAG_TARGETS[n]));
-  const before = arrangeState();   // for Ctrl+Z
-  enterCustom();   // moving anything by hand makes the arrangement Custom
-  const r = visualRect(name, target);
-  drag = { name, target, before, sx: e.clientX, sy: e.clientY, lines: snapLines(name),
-           box: { left: r.left, top: r.top, width: r.right - r.left, height: r.bottom - r.top } };
-  target.setPointerCapture(e.pointerId);
-  target.classList.add("dragging");
+  if (!name) return;
+  drag = { name, target, before: arrangeState(), sx: e.clientX, sy: e.clientY, started: false };   // before: for Ctrl+Z
+  if (S.layout === "custom") raiseCanvas(name);   // a press brings it to the front, even without moving it
+  try { target.setPointerCapture(e.pointerId); } catch {}
   e.preventDefault();
   getSelection()?.removeAllRanges();   // text picked up before (or by) the press would stay highlighted
 });
-document.addEventListener("pointermove", e => {
-  if (!drag) return;
-  const b = drag.box;
-  // where its top left corner goes, kept on the screen
-  let x = Math.min(Math.max(0, b.left + e.clientX - drag.sx), innerWidth - b.width);
-  let y = Math.min(Math.max(0, b.top + e.clientY - drag.sy), innerHeight - b.height);
+function startDrag() {
+  const d = drag;
+  d.started = true;
+  enterCustom();   // moving anything by hand makes the arrangement Custom
+  claimCanvas();
+  raiseCanvas(d.name);
+  // (the switch to Custom may have rebuilt or resized it: measure it as it is now, animations done)
+  const t = d.target.isConnected && d.target.getBoundingClientRect().width ? d.target : canvasTarget(d.name) || d.target;
+  const r = settledMeasure(() => visualRect(d.name, t));
+  d.target = t;
+  d.box = { left: r.left, top: r.top, width: r.right - r.left, height: r.bottom - r.top };
+  d.lines = snapLines(d.name);
+  t.classList.add("dragging");
+}
+// one layout per frame, however fast the pointer reports
+function dragFrame() {
+  const d = drag;
+  if (!d) return;
+  d.raf = 0;
+  const e = d.ev, b = d.box;
+  // where its top left corner goes, kept on the screen (as far in as its spot can go)
+  const [mx, sx] = canvasSpan(b.width, innerWidth), [my, sy] = canvasSpan(b.height, innerHeight);
+  let x = Math.min(Math.max(mx, b.left + e.clientX - d.sx), mx + sx);
+  let y = Math.min(Math.max(my, b.top + e.clientY - d.sy), my + sy);
   // smart guides: line an edge or the middle up with another widget or the screen (Alt flips it)
   let gx = null, gy = null;
   if (S.arrangeSnap !== e.altKey) {
-    [gx, x] = snapAxis(drag.lines.xs, [x, x + b.width / 2, x + b.width], x);
-    [gy, y] = snapAxis(drag.lines.ys, [y, y + b.height / 2, y + b.height], y);
+    [gx, x] = snapAxis(d.lines.xs, [x, x + b.width / 2, x + b.width], x);
+    [gy, y] = snapAxis(d.lines.ys, [y, y + b.height / 2, y + b.height], y);
   }
   x = Math.round(x); y = Math.round(y);
   showGuides(gx, gy, { left: x, top: y, right: x + b.width, bottom: y + b.height });
-  drag.now = canvasFrac(x, y, b.width, b.height);
-  S.canvas = { ...S.canvas, [drag.name]: drag.now };
+  d.now = canvasFrac(x, y, b.width, b.height);
+  S.canvas = { ...S.canvas, [d.name]: d.now };
   layoutCanvas();
+}
+document.addEventListener("pointermove", e => {
+  const d = drag;
+  if (!d) return;
+  if (!e.buttons) return endDrag();   // let go outside the window: the release never came
+  if (!d.started) {
+    if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 4) return;
+    startDrag();
+  }
+  d.ev = e;
+  d.raf ||= requestAnimationFrame(dragFrame);
 });
 // Lines a dragged widget can line up with: every other widget's edges and middles, and the screen's middle.
 function snapLines(exclude) {
@@ -948,14 +1010,19 @@ function showGuides(gx, gy, box) {
   }
 }
 function endDrag() {
-  if (!drag) return;
-  drag.target.classList.remove("dragging");
-  showGuides(null, null);
-  if (drag.now) { rememberArrange(`move ${ORDER_NAMES[drag.name] || drag.name}`, drag.before); canvasSettle(drag.name); save(); syncSegments(); }
+  const d = drag;
+  if (!d) return;
+  if (d.raf) { cancelAnimationFrame(d.raf); dragFrame(); }   // the last move counts
   drag = null;
+  d.target.classList.remove("dragging");
+  showGuides(null, null);
+  // it stays exactly where you let go, on top of anything under it
+  if (d.now) { rememberArrange(`move ${ORDER_NAMES[d.name] || d.name}`, d.before); layoutCanvas(); save(); syncSegments(); }
+  else if (S.layout === "custom") save();   // (it may have come to the front)
 }
 document.addEventListener("pointerup", endDrag);
 document.addEventListener("pointercancel", endDrag);
+addEventListener("blur", () => { endSizing(); endDrag(); });   // switched away mid-drag
 document.addEventListener("dblclick", e => {
   const target = "arranging" in root.dataset && S.layout !== "custom" && e.target.closest(".drag-target");
   if (!target) return;
@@ -966,7 +1033,7 @@ $("#arrange-start").addEventListener("click", () => setArranging(true));
 $("#arrange-done").addEventListener("click", () => setArranging(false));
 $("#arrange-reset").addEventListener("click", () => S.layout === "custom" ? resetCanvas() : resetOffsets());
 // Reset layout puts the default template back; for a few seconds the button offers to undo it.
-const LAYOUT_KEYS = ["layout", "order", "offsets", "canvas", "sizes", "boxes", "dockPos", "canvasDock", "sidebarSide", "orbitSize", "sidePlace", "vPos", "scale", "shortcutAlign"];
+const LAYOUT_KEYS = ["layout", "order", "offsets", "canvas", "canvasView", "canvasZ", "sizes", "boxes", "dockPos", "canvasDock", "sidebarSide", "orbitSize", "sidePlace", "vPos", "scale", "shortcutAlign"];
 const resetBtn = $("#layout-reset"), resetText = $("#layout-reset-text");
 let layoutUndo = null, undoTimer;
 function setLayout(values) {
@@ -1186,14 +1253,18 @@ const fitWatch = new ResizeObserver(queueFit);
 fitWatch.observe($("#stage"));
 SIDE_NAMES.forEach(n => fitWatch.observe($(`[data-widget="${n}"]`)));
 
-function applyAll() {
+function applyAll(withPanel = true) {
   applyBackground();
   applyGlass();
   applyLayout();
   renderShortcuts();
   applyTab();
-  syncControls();
+  if (withPanel) syncControls();
+  else { syncSegments(); controlsStale = true; }
 }
+// Opening a new tab, the settings panel's controls (hundreds, in a closed panel) are filled in after the page is up.
+let controlsStale = false;
+const syncIfStale = () => { if (controlsStale) syncPanelControls(); };
 
 /* ---------------- clock ---------------- */
 function tick() {
@@ -1389,7 +1460,9 @@ function faviconHref() {
   return "icons/icon.svg";
 }
 
-let shownFavicon = null;
+// (boot.js already put up the last tab's icon: when it's still the right one, it's left alone, so
+// Firefox doesn't load it a second time)
+let shownFavicon = $('link[rel="icon"]')?.getAttribute("href") ?? null;
 function applyTab() {
   const href = faviconHref();
   if (href !== shownFavicon) {
@@ -1397,10 +1470,11 @@ function applyTab() {
     const link = document.createElement("link");
     link.rel = "icon";
     link.href = href;
-    $('link[rel="icon"]').replaceWith(link);
-    $("#tab-prev-icon").src = href;
+    const old = $('link[rel="icon"]');
+    if (old) old.replaceWith(link); else document.head.append(link);
     shownFavicon = href;
   }
+  if ($("#tab-prev-icon").getAttribute("src") !== href) $("#tab-prev-icon").src = href;
   titleFrame = 0;
   runTitle();
 }
@@ -1437,7 +1511,7 @@ $("#tab-icon-apply").addEventListener("click", () => {
 const MEDIA_HELPER = "lumen_media";
 const media = {
   port: null,
-  status: "off",   // off | permission | connecting | ok | missing | reload | error
+  status: "off",   // off | permission | connecting | ok | missing | broken | reload | error
   error: "",
   state: null,     // last {sessions, current, at} from the helper
   art: {},         // session id -> data: URL or null
@@ -1473,7 +1547,8 @@ async function startMedia() {
   }
   sessionStorage.removeItem("lumen-media-reload");
   if (media.port) return;   // another call connected while we were checking
-  setMediaStatus("connecting");
+  // (a quiet retry while it still needs setting up keeps its message, instead of flashing "Connecting…")
+  if (!["missing", "broken", "error"].includes(media.status)) setMediaStatus("connecting");
   try {
     const port = api.runtime.connectNative(MEDIA_HELPER);
     media.port = port;
@@ -1484,8 +1559,9 @@ async function startMedia() {
       media.port = null;
       media.state = null;
       const err = p.error?.message || api.runtime.lastError?.message || "";
-      // "No such native application" = the helper was never installed
-      setMediaStatus(/no such native/i.test(err) || !media.everConnected ? "missing" : "error", err);
+      // "No such native application" = the helper was never installed (or registered for another copy);
+      // anything else before its first word = it's installed but couldn't start (moved, deleted, blocked)
+      setMediaStatus(/no such native/i.test(err) ? "missing" : media.everConnected ? "error" : "broken", err);
     });
   } catch (err) {
     media.port = null;
@@ -1532,6 +1608,9 @@ async function showCachedMedia() {
 
 function onMediaMessage(msg) {
   if (msg.type === "state") {
+    // something else started playing: follow it, rather than stay on the app you once switched to
+    const was = new Set((media.state?.sessions || []).filter(s => s.status === "playing").map(s => s.id));
+    if (media.pick && (msg.sessions || []).some(s => s.status === "playing" && !was.has(s.id) && s.id !== media.pick)) media.pick = null;
     media.state = msg;
     media.fromMemo = false;
     media.everConnected = true;
@@ -1557,12 +1636,15 @@ function onMediaMessage(msg) {
   }
 }
 
+// The app you switched to, else whatever is playing (Windows' "current" one first: with a paused
+// Spotify and a playing YouTube tab, Windows may still call Spotify current), else the current one.
 function currentSession() {
   const st = media.state;
   if (!st?.sessions?.length) return null;
-  const list = st.sessions;
-  return list.find(s => s.id === media.pick) || list.find(s => s.id === st.current)
-      || list.find(s => s.status === "playing") || list[0];
+  const list = st.sessions, playing = s => s.status === "playing";
+  return list.find(s => s.id === media.pick)
+      || list.find(s => s.id === st.current && playing(s)) || list.find(playing)
+      || list.find(s => s.id === st.current) || list[0];
 }
 
 function mediaCommand(cmd) {
@@ -1638,15 +1720,16 @@ setInterval(() => { if (media.status === "ok" && !document.hidden) updateProgres
 
 const MEDIA_MESSAGES = {
   off:        ["Media player", ""],
-  permission: ["Allow media access", "Switch the player off and on in Customise"],
+  permission: ["Allow media access", "Click here to allow it"],
   connecting: ["Connecting…", ""],
-  missing:    ["Media helper not found", "Click here to set it up"],
+  missing:    ["Set up the media player", "Click here: it takes 10 seconds"],
+  broken:     ["Media helper didn't start", "Click here to set it up again"],
   reload:     ["Reload this tab", "to finish turning on the player"],
   error:      ["Media helper stopped", "Click here for help"],
 };
 const HELPER_STATUS = {
   off: "Off", permission: "Needs permission", connecting: "Connecting…", ok: "Connected",
-  missing: "Not installed", reload: "Reload the tab", error: "Stopped",
+  missing: "Not installed", broken: "Couldn't start", reload: "Reload the tab", error: "Stopped",
 };
 
 // A new song: the old title and artist slide away, the new ones rise in.
@@ -1797,11 +1880,11 @@ function renderPlayer() {
   updateProgress();
   $("#pl-helper-status").textContent = HELPER_STATUS[media.status] || "";
   // no helper (or it stopped): the setup steps in Customise → Media, and the player itself leads there
-  const needsSetup = media.status === "missing" || media.status === "error";
+  const needsSetup = ["missing", "broken", "error"].includes(media.status);
   $("#helper-setup").hidden = !needsSetup;
-  $("#helper-error").hidden = !(media.status === "error" && media.error);
+  $("#helper-error").hidden = !(media.status !== "missing" && media.error);
   $("#helper-error").textContent = media.error ? "What went wrong: " + media.error : "";
-  wrap.classList.toggle("needs-setup", needsSetup);
+  wrap.classList.toggle("needs-setup", needsSetup || media.status === "permission");
   $("#player-wrap").classList.toggle("has-lyrics", !!S.playerLyrics);
   if (S.playerLyrics && s) loadLyrics(s); else renderLyric();
   syncViz();
@@ -1831,21 +1914,33 @@ function showHelperSetup() {
   $('.tabs button[data-tab="media"]').click();
   setTimeout(() => $("#helper-setup").scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "center" }), 60);
 }
-$("#player").addEventListener("click", e => {
+$("#player").addEventListener("click", async e => {
   if (!$("#player-wrap").classList.contains("needs-setup") || "arranging" in root.dataset || e.target.closest("button")) return;
+  // no permission yet (settings brought over from elsewhere, or it was taken back): ask for it right here
+  if (media.status === "permission") { if (await askMediaPermission()) startMedia(); return; }
   showHelperSetup();
 });
-$("#helper-copy").addEventListener("click", async () => {
-  const btn = $("#helper-copy"), cmd = $("#helper-cmd");
+// Copy buttons: data-copy names the element whose text goes on the clipboard
+document.addEventListener("click", async e => {
+  const btn = e.target.closest?.("[data-copy]");
+  if (!btn) return;
+  const src = document.getElementById(btn.dataset.copy);
   try {
-    await navigator.clipboard.writeText(cmd.textContent);
+    await navigator.clipboard.writeText(src.textContent);
     btn.textContent = "Copied";
     setTimeout(() => { btn.textContent = "Copy"; }, 1600);
   } catch {   // no clipboard: select it, ready for Ctrl+C
-    getSelection().selectAllChildren(cmd);
+    getSelection().selectAllChildren(src);
   }
 });
 $("#helper-retry").addEventListener("click", () => { stopMedia(); startMedia(); });
+// Coming back to Firefox after setting the helper up: try again by itself
+let mediaRetryAt = 0;
+addEventListener("focus", () => {
+  if (!["missing", "broken", "error"].includes(media.status) || media.port || Date.now() - mediaRetryAt < 2000) return;
+  mediaRetryAt = Date.now();
+  startMedia();
+});
 $("#pl-next").addEventListener("click", () => mediaCommand("next"));
 $("#pl-prev").addEventListener("click", () => mediaCommand("prev"));
 $("#pl-source").addEventListener("click", () => {
@@ -2318,19 +2413,55 @@ $("#search").addEventListener("submit", e => {
   else location.href = url;
 });
 
+/* Replace a list's rows only when what's in it changed, and never under the pointer: rebuilding a
+   row between the press and the release swallows the click (that happens when clicking into the
+   window fires a refresh), and it makes the hover flicker. A change that comes in while the pointer
+   is on the list waits until it leaves. */
+const listSigs = new WeakMap(), listWaiting = new WeakMap();
+function updateList(list, sig, build, now = false) {
+  if (!now && list.matches(":hover")) {
+    if (!listWaiting.has(list)) list.addEventListener("pointerleave", () => {
+      const [s, b] = listWaiting.get(list);
+      listWaiting.delete(list);
+      updateList(list, s, b);
+    }, { once: true });
+    listWaiting.set(list, [sig, build]);   // (the newest contents, when several changes come in)
+    return;
+  }
+  if (listSigs.get(list) === sig) return;
+  listSigs.set(list, sig);
+  list.replaceChildren(...build());
+}
+
 /* ---------------- shortcuts ---------------- */
 function hostOf(url) { try { return new URL(url).hostname; } catch { return ""; } }
 function iconFor(url) { return `https://icons.duckduckgo.com/ip3/${hostOf(url)}.ico`; }
+// Sites the icon service has no icon for, and when that was found out. The browser keeps the icons it
+// got for a month, but not a "none": without this, every new tab asked again and showed the letter late.
+const NO_ICON_KEY = "lumen-no-icon", NO_ICON_DAYS = 7;
+const noIcon = (() => { try { return JSON.parse(localStorage.getItem(NO_ICON_KEY)) || {}; } catch { return {}; } })();
 function iconEl(sc, cls) {
-  const img = document.createElement("img");
-  img.src = iconFor(sc.url);
-  img.alt = "";
-  if (cls) img.className = cls;
-  img.addEventListener("error", () => {
+  const host = hostOf(sc.url);
+  const letter = () => {
     const d = document.createElement("div");
     d.className = "letter";
     d.textContent = (sc.name[0] || "?").toUpperCase();
-    img.replaceWith(d);
+    return d;
+  };
+  if (Date.now() - (noIcon[host] || 0) < NO_ICON_DAYS * 864e5) return letter();
+  const img = document.createElement("img");
+  img.src = iconFor(sc.url);
+  img.alt = "";
+  img.decoding = "async";
+  if (cls) img.className = cls;
+  img.addEventListener("error", () => {
+    img.replaceWith(letter());
+    // remember it only if the service answered (offline, it's not the site's fault)
+    fetch(img.src, { mode: "no-cors", credentials: "omit", cache: "force-cache" }).then(() => {
+      noIcon[host] = Date.now();
+      for (const [h, at] of Object.entries(noIcon)) if (Date.now() - at > NO_ICON_DAYS * 864e5) delete noIcon[h];
+      try { localStorage.setItem(NO_ICON_KEY, JSON.stringify(noIcon)); } catch {}
+    }, () => {});
   }, { once: true });
   return img;
 }
@@ -2570,11 +2701,41 @@ async function handleFile(file) {
   if (file?.type.startsWith("video/")) return handleVideo(file);
   if (!file || !file.type.startsWith("image/")) return;
   try {
-    // moving pictures stay as they are (a canvas would freeze them); stills are shrunk
+    // moving pictures stay as they are (a canvas would freeze them); stills are shrunk.
+    // Either way the picture goes in IndexedDB, so the settings every new tab reads stay small.
     if (await isAnimated(file)) addImage(await mediaPut(file));
-    else addImage(await fileToDataUrl(file));
+    else addImage(await mediaPut(dataUrlBlob(await fileToDataUrl(file))));
   } catch (err) { alert(err.message); }
 }
+
+// Photos used to be kept inside the settings as data: URLs, megabytes that every new tab had to
+// read before it could show anything. Move them to IndexedDB (an export or import brings them back in).
+async function moveImagesOut() {
+  const inline = S.imageHistory.filter(i => i.src.startsWith("data:"));
+  if (!inline.length) return;
+  for (const img of inline) {
+    try {
+      const key = "img-" + img.id;   // (the same key from every tab, so two tabs doing this at once agree)
+      await mediaTx("readwrite", s => s.put(dataUrlBlob(img.src), key));
+      const now = S.imageHistory.find(i => i.id === img.id);
+      if (now?.src === img.src) now.src = "idb:" + key;   // unless it changed meanwhile
+    } catch { /* stays where it is: it still works */ }
+  }
+  save();
+}
+function dataUrlBlob(url) {
+  const [head, data] = url.split(",", 2), type = head.slice(5).split(";")[0] || "application/octet-stream";
+  const bin = head.endsWith(";base64") ? atob(data) : decodeURIComponent(data);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type });
+}
+const blobDataUrl = blob => new Promise((resolve, reject) => {
+  const r = new FileReader();
+  r.onload = () => resolve(r.result);
+  r.onerror = () => reject(r.error);
+  r.readAsDataURL(blob);
+});
 
 $("#img-file").addEventListener("change", e => handleFile(e.target.files[0]));
 const dz = $("#dropzone");
@@ -2591,7 +2752,11 @@ $("#img-url-apply").addEventListener("click", () => {
   test.src = u;
 });
 
+let thumbsStale = false;
 function renderThumbs() {
+  // (full-size photos: only drawn while the panel is open, so a new tab doesn't decode them all)
+  thumbsStale = !panel.classList.contains("open");
+  if (thumbsStale) return;
   $("#img-history").replaceChildren(...S.imageHistory.map(img => {
     const d = document.createElement("div");
     if (img.src.startsWith("idb:")) mediaUrl(img.src).then(u => { d.style.backgroundImage = `url("${u}")`; }).catch(() => {});
@@ -2864,12 +3029,17 @@ function refreshPills() {
 }
 
 function syncControls() {
+  syncPanelControls();
+  syncSegments();
+}
+// the switches, sliders and pickers in the panel (nothing on the page depends on these)
+function syncPanelControls() {
+  controlsStale = false;
   for (const [id, key] of BINDINGS) {
     const el = document.getElementById(id);
     if (el.type === "checkbox") el.checked = !!S[key]; else el.value = S[key];
     showOutput(el);
   }
-  syncSegments();
   renderThumbs();
   syncColorButtons();
 }
@@ -2987,7 +3157,9 @@ $("#grad-swatches").append(...GRADIENT_PRESETS.map(([a, z]) => {
 const panel = $("#settings");
 function togglePanel(open) {
   if (!open) closePicker();
+  if (open) syncIfStale();
   panel.classList.toggle("open", open);
+  if (open && thumbsStale) renderThumbs();
   panel.setAttribute("aria-hidden", String(!open));
   document.body.classList.toggle("panel-open", open);
 }
@@ -3006,8 +3178,17 @@ $$(".tabs button").forEach(b => b.addEventListener("click", () => {
 }));
 
 /* ---------------- import / export / reset ---------------- */
-$("#export").addEventListener("click", () => {
-  const blob = new Blob([JSON.stringify(S, null, 2)], { type: "application/json" });
+$("#export").addEventListener("click", async () => {
+  // the photos live in IndexedDB: put them in the file, so it works on another computer too
+  const out = structuredClone(S);
+  for (const img of out.imageHistory) {
+    if (!img.src.startsWith("idb:")) continue;
+    try {
+      const blob = await mediaTx("readonly", s => s.get(img.src.slice(4)));
+      if (blob && blob.size < 25e6) img.src = await blobDataUrl(blob);
+    } catch {}
+  }
+  const blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = "lumen-tab-settings.json";
@@ -3020,6 +3201,7 @@ $("#import").addEventListener("change", async e => {
     const data = JSON.parse(await f.text());
     S = { ...structuredClone(DEFAULTS), ...data };
     save(); applyAll();
+    moveImagesOut();
   } catch { alert("That file isn't a valid settings export."); }
   e.target.value = "";
 });
@@ -3247,8 +3429,9 @@ api.storage.onChanged.addListener((changes, area) => {
 // wait for widgets.js and profiles.js too, so their hooks see the first layout
 const domReady = new Promise(r => document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", r, { once: true }) : r());
 Promise.all([load(), domReady]).then(() => {
-  applyAll();
+  applyAll(false);   // what you see first; the (closed) settings panel is filled in just after
   // reveal the widgets with their entrance animation once everything is in place
   requestAnimationFrame(() => { root.dataset.ready = ""; });
   if (S.searchFocus) $("#q").focus();
+  requestIdleCallback(() => { syncIfStale(); moveImagesOut(); writeBoot(); }, { timeout: 600 });
 });

@@ -71,11 +71,12 @@ GATES.showBookmarks = async () => {
 };
 let bmPath = [];   // folders you clicked into, on top of the chosen one
 let bmWired = false;
-async function renderBookmarks() {
+// now: you opened a folder (or went back), so show it straight away, pointer on the list or not
+async function renderBookmarks(now = false) {
   if (!S.showBookmarks) return;
   const list = $("#bm-list");
   if (!api.bookmarks) {
-    list.innerHTML = '<li class="muted small">Reload this tab to finish turning this on</li>';
+    updateList(list, "reload", () => [Object.assign(document.createElement("li"), { className: "muted small", textContent: "Reload this tab to finish turning this on" })]);
     return;
   }
   if (!bmWired) {
@@ -88,28 +89,31 @@ async function renderBookmarks() {
   catch { bmPath = []; if (S.bmFolder !== "toolbar_____") { S.bmFolder = "toolbar_____"; return renderBookmarks(); } }
   $("#bm-title").textContent = node?.title || "Bookmarks";
   $("#bm-back").hidden = !bmPath.length;
-  const rows = kids.filter(k => k.type !== "separator" && (k.url ? /^(https?|file|ftp):/i.test(k.url) : true)).slice(0, S.bmCount).map(k => {
-    const li = document.createElement("li");
-    const a = document.createElement(k.url ? "a" : "button");
-    if (k.url) { a.href = k.url; a.title = k.url; } else { a.type = "button"; a.className = "bm-folder"; }
-    const icon = document.createElement(k.url ? "img" : "span");
-    if (k.url) {
-      icon.src = iconFor(k.url); icon.alt = "";
-      icon.addEventListener("error", () => { icon.src = "icons/icon.svg"; }, { once: true });
-    } else {
-      icon.className = "bm-ficon";
-      icon.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>';
-    }
-    const text = document.createElement("span");
-    text.textContent = k.title || (k.url ? hostOf(k.url) : "Folder");
-    a.append(icon, text);
-    if (!k.url) a.addEventListener("click", () => { bmPath.push(k.id); renderBookmarks(); });
-    li.append(a);
-    return li;
-  });
-  list.replaceChildren(...(rows.length ? rows : [Object.assign(document.createElement("li"), { className: "muted small", textContent: "This folder is empty" })]));
+  const shown = kids.filter(k => k.type !== "separator" && (k.url ? /^(https?|file|ftp):/i.test(k.url) : true)).slice(0, S.bmCount);
+  // (rebuilt only when the folder really changed: see updateList)
+  const sig = JSON.stringify([id, shown.map(k => [k.id, k.title, k.url])]);
+  updateList(list, sig, () => shown.length ? shown.map(bmRow) : [Object.assign(document.createElement("li"), { className: "muted small", textContent: "This folder is empty" })], now);
 }
-$("#bm-back").addEventListener("click", () => { bmPath.pop(); renderBookmarks(); });
+function bmRow(k) {
+  const li = document.createElement("li");
+  const a = document.createElement(k.url ? "a" : "button");
+  if (k.url) { a.href = k.url; a.title = k.url; } else { a.type = "button"; a.className = "bm-folder"; }
+  const icon = document.createElement(k.url ? "img" : "span");
+  if (k.url) {
+    icon.src = iconFor(k.url); icon.alt = "";
+    icon.addEventListener("error", () => { icon.src = "icons/icon.svg"; }, { once: true });
+  } else {
+    icon.className = "bm-ficon";
+    icon.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>';
+  }
+  const text = document.createElement("span");
+  text.textContent = k.title || (k.url ? hostOf(k.url) : "Folder");
+  a.append(icon, text);
+  if (!k.url) a.addEventListener("click", () => { bmPath.push(k.id); renderBookmarks(true); });
+  li.append(a);
+  return li;
+}
+$("#bm-back").addEventListener("click", () => { bmPath.pop(); renderBookmarks(true); });
 
 // the folder picker: every bookmark folder, indented under its parent
 let bmFilled = false;

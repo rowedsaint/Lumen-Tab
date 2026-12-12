@@ -221,43 +221,66 @@ GATES.showRecent = async () => {
   try { return await api.permissions.request({ permissions: ["sessions", "tabs"] }); } catch { return false; }
 };
 let recentWired = false;
+const noteRow = text => Object.assign(document.createElement("li"), { className: "muted small", textContent: text });
 async function renderRecent() {
   if (!S.showRecent) return;
   const list = $("#recent-list");
   if (!api.sessions) {   // the API can need a fresh page after the permission is granted
-    list.innerHTML = '<li class="muted small">Reload this tab to finish turning this on</li>';
+    updateList(list, "reload", () => [noteRow("Reload this tab to finish turning this on")]);
     return;
   }
   if (!recentWired) { api.sessions.onChanged.addListener(renderRecent); recentWired = true; }
   let items = [];
   try { items = await api.sessions.getRecentlyClosed({ maxResults: 25 }); } catch { /* ignore */ }
   const own = location.href.split("#")[0];
-  const rows = [];
-  for (const it of items) {
-    if (rows.length >= S.recentCount) break;
-    const tab = it.tab, win = it.window;
-    if (tab && (!tab.url || /^about:(newtab|home|blank)/.test(tab.url) || tab.url.startsWith(own))) continue;
-    const li = document.createElement("li");
-    const img = document.createElement("img");
-    img.alt = "";
-    if (tab) {
-      img.src = tab.favIconUrl && !tab.favIconUrl.startsWith("chrome:") ? tab.favIconUrl : iconFor(tab.url);
-      img.addEventListener("error", () => { img.src = "icons/icon.svg"; }, { once: true });
-    } else img.src = "icons/icon.svg";
-    const text = document.createElement("span");
-    text.textContent = tab ? (tab.title || tab.url) : `Window · ${win.tabs?.length || 0} tabs`;
-    const host = document.createElement("small");
-    host.textContent = tab ? hostOf(tab.url) || "" : "";
-    text.append(host);
-    li.append(img, text);
-    li.title = tab ? tab.url : "Reopen this window";
-    li.tabIndex = 0;
-    const open = () => api.sessions.restore((tab || win).sessionId);
-    li.addEventListener("click", open);
-    li.addEventListener("keydown", e => { if (e.key === "Enter") open(); });
-    rows.push(li);
+  const shown = items.filter(({ tab }) => !tab || (tab.url && !/^about:(newtab|home|blank)/.test(tab.url) && !tab.url.startsWith(own))).slice(0, S.recentCount);
+  // (rebuilt only when the list really changed: see updateList)
+  const sig = JSON.stringify(shown.map(({ tab, window: win }) => tab ? [tab.sessionId, tab.url, tab.title, tab.favIconUrl] : [win.sessionId, win.tabs?.length]));
+  updateList(list, sig, () => shown.length ? shown.map(recentRow) : [noteRow("Nothing closed yet")]);
+}
+function recentRow({ tab, window: win }) {
+  const li = document.createElement("li");
+  const row = document.createElement("a");   // a real link: middle-click and Ctrl+click open it in a new tab
+  row.className = "rc-row";
+  row.href = tab ? tab.url : "#";
+  const img = document.createElement("img");
+  img.alt = "";
+  if (tab) {
+    img.src = tab.favIconUrl && !tab.favIconUrl.startsWith("chrome:") ? tab.favIconUrl : iconFor(tab.url);
+    img.addEventListener("error", () => { img.src = "icons/icon.svg"; }, { once: true });
+  } else img.src = "icons/icon.svg";
+  const text = document.createElement("span");
+  const name = document.createElement("span");   // (its own element, so a long title ends in …)
+  name.className = "rc-title";
+  name.textContent = tab ? (tab.title || tab.url) : `Window · ${win.tabs?.length || 0} tabs`;
+  const host = document.createElement("small");
+  host.textContent = tab ? hostOf(tab.url) || "" : "";
+  text.append(name, host);
+  row.append(img, text);
+  row.title = tab ? `Reopen ${tab.url}` : "Reopen this window";
+  row.addEventListener("click", e => {
+    if (!tab) { e.preventDefault(); reopenClosed(win, null); return; }
+    if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;   // the browser opens the link itself
+    e.preventDefault();
+    reopenClosed(tab, tab.url);
+  });
+  li.append(row);
+  return li;
+}
+
+// Bring a closed tab back with Firefox's own restore (its history comes back too), and make sure you
+// see it: Firefox may put it back in another window. If it can't be restored (the list was out of
+// date), the page opens in this tab instead.
+async function reopenClosed(item, url) {
+  try {
+    const back = await api.sessions.restore(item.sessionId);
+    const tab = back?.tab;
+    if (!tab) return;   // a whole window: Firefox opens and focuses it
+    await api.tabs.update(tab.id, { active: true });
+    await api.windows?.update(tab.windowId, { focused: true });
+  } catch {
+    if (url) location.assign(url);
   }
-  list.replaceChildren(...(rows.length ? rows : [Object.assign(document.createElement("li"), { className: "muted small", textContent: "Nothing closed yet" })]));
 }
 
 /* ---------------- keyboard shortcuts ---------------- */

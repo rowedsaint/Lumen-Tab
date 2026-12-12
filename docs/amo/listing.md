@@ -29,7 +29,7 @@ AMO's description box takes a limited set of Markdown: bold, italic, links, list
 ```
 **Make every new tab feel calm.**
 
-Lumen Tab replaces Firefox's new tab with a page of frosted glass: your clock, widgets, search bar and shortcuts float over a background you choose. Keep it minimal, or shape it down to the last pixel. A one-minute tour shows you around the first time.
+Lumen Tab replaces Firefox's new tab with a page of glass: your clock, widgets, search bar and shortcuts float over a background you choose. Keep it minimal, or shape it down to the last pixel. A one-minute tour shows you around the first time.
 
 **Place anything anywhere**
 
@@ -92,7 +92,7 @@ MIT License
 Shown on the public listing page, under the description.
 
 ```
-The media player is optional and needs a small free helper on Windows, because Firefox extensions can't see other apps by themselves. Open a new tab, go to Customise → Media, and follow the steps there (download, one command, done). The helper never connects to the internet.
+The media player is optional and needs a small free helper on Windows, because Firefox extensions can't see other apps by themselves. Open a new tab, go to Customise → Media, and follow the steps there (copy one command into Windows' Run box, done). The helper never connects to the internet.
 
 Found a bug or have an idea? Please open an issue on GitHub instead of leaving it in a review, so I can reply and fix it.
 ```

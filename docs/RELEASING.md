@@ -26,7 +26,7 @@ How to put a new version on [Firefox Add-ons](https://addons.mozilla.org) (AMO) 
    ```bash
    npm run lint
    npm run build            # the extension zip, for AMO
-   npm run build:helper     # web-ext-artifacts/lumen-tab-helper.zip, for GitHub
+   npm run build:helper     # web-ext-artifacts/lumen-tab-helper.zip and get-helper.ps1, for GitHub
    ```
 4. **Commit and tag.**
    ```bash
@@ -34,7 +34,7 @@ How to put a new version on [Firefox Add-ons](https://addons.mozilla.org) (AMO) 
    git tag v1.2.1
    git push && git push --tags
    ```
-5. **GitHub release.** On GitHub go to **Releases → Draft a new release**, pick the tag, paste the changelog section, and attach `lumen-tab-helper.zip` under that exact name. The page's *Download the helper* link always points to the newest release's `lumen-tab-helper.zip`, so **every release needs the file attached**, even if the helper didn't change.
+5. **GitHub release.** On GitHub go to **Releases → Draft a new release**, pick the tag, paste the changelog section, and attach **both** `lumen-tab-helper.zip` and `get-helper.ps1` under those exact names. The page's one-step setup command downloads the newest release's `get-helper.ps1`, which in turn downloads that release's `lumen-tab-helper.zip`, so **every release needs both files attached**, even if the helper didn't change.
 6. **Upload to AMO.** Either from the terminal, with the key from the one-time steps (PowerShell):
    ```powershell
    $env:WEB_EXT_API_KEY = "user:12345:67"     # your JWT issuer

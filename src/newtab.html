@@ -4,7 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>New Tab</title>
-  <link rel="icon" href="icons/icon.svg">
+  <!-- boot.js adds the tab icon (yours, from the last tab) before anything else, so Firefox never shows
+       the default one first; it must come before the stylesheet, which would hold it up -->
+  <script src="boot.js"></script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -390,7 +392,7 @@
         <h3>Surface</h3>
         <div class="seg" id="surface">
           <button data-v="glass">Liquid glass</button>
-          <button data-v="frosted">Frosted</button>
+          <button data-v="frosted">Matte</button>
           <button data-v="solid">Solid</button>
           <button data-v="outline">Outline</button>
           <button data-v="none">None</button>
@@ -670,7 +672,7 @@
       <section class="sec" id="sizes-sec">
         <h3>Widget sizes</h3>
         <div class="card"><div id="size-list"></div></div>
-        <p class="muted small hint">Or drag a widget's corner in Arrange mode. A widget stops growing before it would cover another one.</p>
+        <p class="muted small hint">Or drag a widget's corner in Arrange mode. In the ready-made arrangements a widget stops growing before it would cover another one; in Custom it can go over them.</p>
         <button type="button" class="btn ghost wide" id="sizes-reset">Reset sizes</button>
       </section>
 
@@ -1027,16 +1029,20 @@
               <span id="pl-helper-status" class="muted small"></span>
             </div>
             <div id="helper-setup" class="helper-setup" hidden>
-              <p>To see what's playing, Lumen Tab needs a small helper on your PC (Windows only). It's a one-time setup:</p>
+              <p>To see what's playing, Lumen Tab needs a small helper on your PC (Windows only). It's a one-time setup, about 10 seconds:</p>
               <ol>
-                <li><a href="https://github.com/rowedsaint/Lumen-Tab/releases/latest/download/lumen-tab-helper.zip" target="_blank" rel="noopener">Download the helper</a> and unzip it somewhere it can stay.</li>
-                <li>Open PowerShell in the unzipped folder and run:
-                  <span class="cmd-row"><code id="helper-cmd">powershell -ExecutionPolicy Bypass -File native\install.ps1</code><button type="button" class="btn" id="helper-copy">Copy</button></span>
+                <li>Copy this:
+                  <span class="cmd-row"><code id="helper-cmd">powershell -ExecutionPolicy Bypass -c "irm https://github.com/rowedsaint/Lumen-Tab/releases/latest/download/get-helper.ps1|iex"</code><button type="button" class="btn" data-copy="helper-cmd">Copy</button></span>
                 </li>
-                <li>Then <button type="button" class="btn primary" id="helper-retry">Try again</button></li>
+                <li>Press <kbd>Windows</kbd> + <kbd>R</kbd>, paste it (<kbd>Ctrl</kbd> + <kbd>V</kbd>) and press <kbd>Enter</kbd>. A window shows the setup; press <kbd>Enter</kbd> there when it's done.</li>
+                <li>Come back here: the player connects by itself. If it doesn't, <button type="button" class="btn primary" id="helper-retry">Try again</button></li>
               </ol>
+              <details class="helper-alt">
+                <summary>Rather download it yourself?</summary>
+                <p><a href="https://github.com/rowedsaint/Lumen-Tab/releases/latest/download/lumen-tab-helper.zip" target="_blank" rel="noopener">Download the helper</a>, unzip it and double-click <b>Install.cmd</b> (if Windows asks, choose <i>Run</i>). The unzipped folder can be deleted afterwards.</p>
+              </details>
               <p class="muted small" id="helper-error" hidden></p>
-              <p class="muted small"><a href="https://github.com/rowedsaint/Lumen-Tab#-media-player" target="_blank" rel="noopener">More about the helper</a> · it never sends anything over the network.</p>
+              <p class="muted small"><a href="https://github.com/rowedsaint/Lumen-Tab#-media-player" target="_blank" rel="noopener">More about the helper</a> · it never sends anything over the network, and needs no admin rights.</p>
             </div>
             <div class="block">
               <div class="seg" id="player-style">
