@@ -13,18 +13,10 @@ How to put a new version on [Firefox Add-ons](https://addons.mozilla.org) (AMO) 
    ```
 3. **Submit it.** On the developer hub choose **Submit a New Add-on**, then **On this site** (listed publicly), and upload the zip.
    - *Source code:* AMO asks whether you used tools that minify, bundle or transform the code. Answer **No**: the zip has the same files as `src/` in this repo.
-   - *Notes to reviewer* (optional but helpful), for example:
-     > Plain JavaScript, no build step: the code is the same as on https://github.com/rowedsaint/Lumen-Tab (src/). `nativeMessaging` is optional and only used for the media player, which talks to a helper the user installs separately (native/ in the repo). The innerHTML warnings are fixed markup or text escaped before use.
-4. **Fill in the listing.**
-   - *Name:* Lumen Tab – Glass New Tab
-   - *Add-on URL (slug):* `lumen-tab`, so the page is `addons.mozilla.org/firefox/addon/lumen-tab/`, which the README badge links to. If that slug is taken, change the link in README.md.
-   - *Summary* (max 250 characters), for example: *A calm, liquid-glass new tab you can shape down to the last pixel: themes, a free canvas, weather, calendar, timers and a media player. No accounts, no tracking.*
-   - *Categories:* Appearance, Tabs.
-   - *License:* MIT.
-   - *Privacy policy:* yes, paste the text of [PRIVACY.md](../PRIVACY.md).
-   - *Homepage:* https://github.com/rowedsaint/Lumen-Tab. *Support site:* the Issues page.
-   - *Screenshots:* the PNGs in `docs/screenshots/` work (1280×800 is ideal).
-5. **Wait for review.** Listed add-ons are signed straight away and go through human review, usually within a few days. The `nativeMessaging` permission can make review take a little longer. You get an email when it's public or if the reviewer has questions.
+   - *Notes to reviewer*: paste the text from [amo/listing.md](amo/listing.md#notes-to-reviewer-only-mozilla-sees-these).
+4. **Fill in the listing.** Every field is written out, ready to paste, in [amo/listing.md](amo/listing.md): name, add-on URL (`lumen-tab`, which the README badge links to), summary, description, categories, support links, license, privacy policy, screenshots with captions and the notes to reviewer. The screenshots, sized for AMO, are in [amo/screenshots/](amo/screenshots/).
+5. **API key, for later versions.** At <https://addons.mozilla.org/developers/addon/api/key/> generate credentials. You get a *JWT issuer* (looks like `user:12345:67`) and a *JWT secret*. Treat the secret like a password: never put it in the repo or in a file inside it.
+6. **Wait for review.** Listed add-ons are signed straight away and go through human review, usually within a few days. The `nativeMessaging` permission can make review take a little longer. You get an email when it's public or if the reviewer has questions.
 
 ## Every release
 
@@ -43,7 +35,13 @@ How to put a new version on [Firefox Add-ons](https://addons.mozilla.org) (AMO) 
    git push && git push --tags
    ```
 5. **GitHub release.** On GitHub go to **Releases → Draft a new release**, pick the tag, paste the changelog section, and attach `lumen-tab-helper.zip` under that exact name. The page's *Download the helper* link always points to the newest release's `lumen-tab-helper.zip`, so **every release needs the file attached**, even if the helper didn't change.
-6. **Upload to AMO.** Open Lumen Tab on the developer hub → **Upload a New Version**, upload the extension zip, answer the source-code question the same way, and paste the changelog section as the release notes.
+6. **Upload to AMO.** Either from the terminal, with the key from the one-time steps (PowerShell):
+   ```powershell
+   $env:WEB_EXT_API_KEY = "user:12345:67"     # your JWT issuer
+   $env:WEB_EXT_API_SECRET = "..."             # your JWT secret
+   npm run sign
+   ```
+   This uploads `src/` as a new listed version and returns straight away; review happens in the background. Or by hand: open Lumen Tab on the developer hub → **Upload a New Version**, upload the extension zip and answer the source-code question the same way. Either way, add the changelog section as the release notes on the version page.
 
 Firefox updates everyone's copy by itself once the new version is approved.
 

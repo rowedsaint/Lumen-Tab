@@ -8,7 +8,8 @@
     "start": "web-ext run --source-dir src",
     "lint": "web-ext lint --source-dir src",
     "build": "web-ext build --source-dir src --overwrite-dest",
-    "build:helper": "powershell -NoProfile -ExecutionPolicy Bypass -File native/build-helper.ps1"
+    "build:helper": "powershell -NoProfile -ExecutionPolicy Bypass -File native/build-helper.ps1",
+    "sign": "web-ext sign --source-dir src --artifacts-dir web-ext-artifacts --channel listed --approval-timeout 0"
   },
   "devDependencies": {
     "web-ext": "^8.0.0"

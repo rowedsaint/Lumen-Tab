@@ -244,6 +244,7 @@ npm start          # launch Firefox with Lumen Tab loaded, live-reloads on save
 npm run lint       # check the extension for problems
 npm run build      # package a .zip into web-ext-artifacts/
 npm run build:helper  # pack the media helper into web-ext-artifacts/lumen-tab-helper.zip (Windows)
+npm run sign       # upload a new version to Firefox Add-ons (needs an API key, see docs/RELEASING.md)
 ```
 
 Publishing a new version is written down step by step in [docs/RELEASING.md](docs/RELEASING.md), and what changed in each version is in [CHANGELOG.md](CHANGELOG.md).
@@ -276,6 +277,7 @@ docs/
 ├── cards/           the cards in this README
 ├── make-cards.js    draws the cards (node docs/make-cards.js)
 ├── screenshots/     the examples above
+├── amo/             the Firefox Add-ons listing text and screenshots
 └── RELEASING.md     how to publish a new version
 PRIVACY.md           the privacy policy (also on Firefox Add-ons)
 CHANGELOG.md         what changed in each version
