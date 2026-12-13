@@ -69,6 +69,7 @@ function applyPreset(p, quiet) {   // quiet: no Undo toast (the tour's own picke
 /* ---------------- profiles ---------------- */
 // A profile is everything (look, layout, widgets, shortcuts), minus uploaded images and other profiles.
 function profileSettings() {
+  claimCanvas();   // the arrangement as it is on screen now, with the window size it is for
   const c = structuredClone(S);
   delete c.profiles; delete c.imageHistory; delete c.videoHistory; delete c.timerRun;
   return c;

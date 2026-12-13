@@ -1,7 +1,7 @@
 /* The Custom arrangement: a free canvas, like a design tool or a phone's home screen.
    Every widget has its own spot on the screen, so moving or stretching one never pushes the others.
-   A spot is stored as how far across and down the free room it sits (0 = left/top edge, 1 = right/bottom),
-   so a widget at an edge stays at that edge, and a centred one stays centred, on any screen size.
+   The whole arrangement is one picture of the window it was made in, shown scaled to fit any other window
+   (see canvasFit), so every widget stays exactly where you put it, relative to the others.
    Loaded after newtab.js and shares its globals. */
 
 const CANVAS_MARGIN = 24;   // how far in from the edges new widgets are kept
@@ -25,25 +25,43 @@ const isCanvas = () => S.layout === "custom";
 const canvasTarget = name => $$(DRAG_TARGETS[name]).find(e => !e.closest(".hidden") && e.getBoundingClientRect().width);
 const rectWH = r => ({ w: r.right - r.left, h: r.bottom - r.top });
 
-// a top left corner on screen → the stored spot, and back. 0 and 1 are a small margin in from the edges
-// (or the very edge, on a window too small for it)
+/* The arrangement is one picture, made in a window of a certain size (S.canvasView). In a window of any
+   other size, or at another browser zoom, the same picture is shown scaled to fit and centred: widgets and
+   the gaps between them grow or shrink together, so nothing drifts, bunches up or gets moved aside.
+   Saved spots never change because of the window; only your own moves change them. */
+function canvasFit() {
+  const v = S.canvasView;
+  if (!isCanvas() || !v || !(v[0] > 0 && v[1] > 0)) return { f: 1, ox: 0, oy: 0, W: innerWidth, H: innerHeight };
+  const f = Math.min(2, Math.max(.35, Math.min(innerWidth / v[0], innerHeight / v[1])));
+  return { f, ox: (innerWidth - v[0] * f) / 2, oy: (innerHeight - v[1] * f) / 2, W: v[0], H: v[1] };
+}
+// the zoom widgets are drawn at: the Size setting, times the fit on the canvas
+function pageScale() { return S.scale / 100 * canvasFit().f; }
+
+// a top left corner on screen → the stored spot, and back. In the picture's own window, 0 and 1 are a
+// small margin in from the edges (or the very edge, on a window too small for it)
 function canvasSpan(size, screen) {
   const m = Math.max(0, Math.min(CANVAS_MARGIN, (screen - size) / 2));
   return [m, Math.max(0, screen - size - 2 * m)];   // where 0 sits, and how far it is from 0 to 1
 }
 function canvasFrac(x, y, w, h) {
-  const [mx, sx] = canvasSpan(w, innerWidth), [my, sy] = canvasSpan(h, innerHeight);
-  const fx = sx > 0 ? (x - mx) / sx : .5, fy = sy > 0 ? (y - my) / sy : .5;
-  return [+Math.min(1, Math.max(0, fx)).toFixed(4), +Math.min(1, Math.max(0, fy)).toFixed(4)];
-}
-function canvasXY([fx, fy], w, h, W = innerWidth, H = innerHeight) {
+  const { f, ox, oy, W, H } = canvasFit();
+  x = (x - ox) / f; y = (y - oy) / f; w /= f; h /= f;
   const [mx, sx] = canvasSpan(w, W), [my, sy] = canvasSpan(h, H);
-  return [mx + fx * sx, my + fy * sy];
+  const fx = sx > 0 ? (x - mx) / sx : .5, fy = sy > 0 ? (y - my) / sy : .5;
+  // (a little past 0 or 1 is fine: a widget you put right at an edge, or beside the picture in a wider window)
+  return [+Math.min(1.5, Math.max(-.5, fx)).toFixed(4), +Math.min(1.5, Math.max(-.5, fy)).toFixed(4)];
+}
+function canvasXY([fx, fy], w, h) {
+  const { f, ox, oy, W, H } = canvasFit();
+  const [mx, sx] = canvasSpan(w / f, W), [my, sy] = canvasSpan(h / f, H);
+  return [ox + (mx + fx * sx) * f, oy + (my + fy * sy) * f];
 }
 
 /* Widgets may sit on top of each other: you put them there, so they stay. The one you moved or
    stretched last is on top. S.canvasZ is the stacking order, bottom first. */
 function raiseCanvas(name) {
+  autoPlaced.delete(name);   // touched by you: it stays exactly where you put it from now on
   S.canvasZ = [...(S.canvasZ || []).filter(n => n !== name && n in DRAG_TARGETS), name];
   applyCanvasZ();
 }
@@ -54,12 +72,9 @@ function applyCanvasZ() {
     for (const el of widgetsFor(n)) i < 0 ? el.style.removeProperty("--cz") : el.style.setProperty("--cz", i + 1);
   }
 }
-// S.canvasView is the window size the spots were arranged at. Arranging at another size starts from
-// what's on screen now (a smaller window may have moved a widget out of another's way).
+// A canvas from before the window size was kept: from now on it is a picture of this window, as it is now.
 function claimCanvas() {
-  if (!isCanvas()) return;
-  const v = S.canvasView;
-  if (v && v[0] === innerWidth && v[1] === innerHeight) return;
+  if (!isCanvas() || S.canvasView) return;
   S.canvas = { ...S.canvas, ...bakeCanvas() };
   S.canvasView = [innerWidth, innerHeight];
 }
@@ -122,7 +137,9 @@ function badOverlap(a, b) {
   const area = r => (r.right - r.left) * (r.bottom - r.top);
   return ow * oh > .06 * Math.min(area(a), area(b));
 }
-
+// Widgets the page gave a spot by itself, this visit. Lists fill in and cards grow after they are placed, so
+// until you touch one, it may still move to a clear spot. Ones you placed never move.
+const autoPlaced = new Set();
 let canvasDrop = null;   // { name, x, y }: a widget dragged in from the gallery, waiting to appear
 function layoutCanvas() { return settledMeasure(layoutCanvasNow); }
 function layoutCanvasNow() {
@@ -133,44 +150,45 @@ function layoutCanvasNow() {
     for (const [, el] of items) if ("cv" in el.dataset) { delete el.dataset.cv; el.style.removeProperty("left"); el.style.removeProperty("top"); }
     return;
   }
-  const k = S.scale / 100;
+  const fit = canvasFit(), k = S.scale / 100 * fit.f;
+  root.style.setProperty("--scale", k);   // (the window may have changed size since the last layout)
+  root.style.setProperty("--fit", fit.f);
   applyCanvasZ();
   const live = items.filter(([n, el]) => !el.classList.contains("hidden") && !(sizing && sizing.name === n));
   // measure each from 0, 0, then put it where it belongs
   for (const [, el] of live) { el.dataset.cv = ""; el.style.left = "0px"; el.style.top = "0px"; }
   const placed = reservedRects(), later = [], reserved = placed.length;
   if (sizing) placed.push(visualRect(sizing.name, sizing.el));
-  // the window it was arranged in, and whether this one is smaller
-  const view = S.canvasView, smaller = !view || innerWidth < view[0] || innerHeight < view[1];
   const box = (x, y, w, h) => ({ left: x, top: y, right: x + w, bottom: y + h });
   for (const [n, el] of live) {
     const t = canvasTarget(n);
     if (!t) continue;
     const r = visualRect(n, t), { w, h } = rectWH(r);
     if (!S.canvas?.[n]) { later.push([n, el, r, w, h]); continue; }
+    // exactly where you put it (only kept on the screen, should the picture reach past it)
     let [x, y] = canvasXY(S.canvas[n], w, h);
-    // where it was when you arranged it: overlaps you made on purpose stay
-    const was = view ? box(...canvasXY(S.canvas[n], w, h, view[0], view[1]), w, h) : null;
-    // A smaller window can squeeze a widget on top of another one that it wasn't on before: show it in
-    // the nearest clear spot instead (its saved spot stays, for when the window is big again).
-    if (!drag?.started && !sizing && smaller && placed.slice(reserved).some(q => badOverlap(box(x, y, w, h), q) && !(was && q.was && badOverlap(was, q.was)))) {
-      [x, y] = freeSpot(w, h, placed, { x: x + w / 2, y: y + h / 2 }, GAP * 2 + 6);
+    x = Math.min(Math.max(0, x), Math.max(0, innerWidth - w)); y = Math.min(Math.max(0, y), Math.max(0, innerHeight - h));
+    if (autoPlaced.has(n) && !drag?.started && !sizing && placed.slice(reserved).some(q => badOverlap(box(x, y, w, h), q))) {
+      [x, y] = freeSpot(w, h, placed, { x: x + w / 2, y: y + h / 2 });
+      S.canvas = { ...S.canvas, [n]: canvasFrac(x, y, w, h) };
+      later.moved = true;
     }
     el.style.left = (x - r.left) / k + "px";
     el.style.top = (y - r.top) / k + "px";
-    placed.push({ ...box(x, y, w, h), was });
+    placed.push(box(x, y, w, h));
   }
   // newly shown widgets find a spot with room around it
   for (const [n, el, r, w, h] of later) {
     const drop = canvasDrop?.name === n ? canvasDrop : null;
     const [x, y] = freeSpot(w, h, placed, drop);
     if (drop) canvasDrop = null;
+    if (!drop) autoPlaced.add(n);   // (one you dropped somewhere is yours)
     S.canvas = { ...S.canvas, [n]: canvasFrac(x, y, w, h) };
     el.style.left = (x - r.left) / k + "px";
     el.style.top = (y - r.top) / k + "px";
     placed.push({ left: x, top: y, right: x + w, bottom: y + h });
   }
-  if (later.length) save();
+  if (later.length || later.moved) save();
   placeArrangeBar(placed.slice(reserved));
 }
 
@@ -195,7 +213,7 @@ for (const n of Object.keys(DRAG_TARGETS)) for (const el of [...widgetsFor(n), .
 function canvasPin(name, x, y) {
   const t = canvasTarget(name);
   if (!t) return;
-  const r = visualRect(name, t), k = S.scale / 100;
+  const r = visualRect(name, t), k = pageScale();
   for (const el of widgetsFor(name)) {
     if (el.classList.contains("hidden")) continue;
     el.style.left = (parseFloat(el.style.left) || 0) + (x - r.left) / k + "px";
@@ -252,7 +270,7 @@ function resetCanvas() {
     S.canvasView = [innerWidth, innerHeight];
     S.layout = "custom";
     applyLayout();
-  }, S.scale / 100);
+  }, pageScale());
   save(); syncSegments();
   showToast("Positions reset", "Undo", () => restoreCanvasState(before));
 }
@@ -320,7 +338,7 @@ async function removeWidget(name) {
 let picked = null;
 document.addEventListener("pointerdown", e => {
   if (!("arranging" in root.dataset)) return;
-  const t = e.target.closest?.(".drag-target");
+  const t = arrangeHit(e)?.closest(".drag-target");
   $$(".drag-target.picked").forEach(el => el.classList.remove("picked"));
   picked = t ? Object.keys(DRAG_TARGETS).find(n => t.matches(DRAG_TARGETS[n])) : null;
   t?.classList.add("picked");
@@ -342,12 +360,16 @@ document.addEventListener("keydown", e => {
 });
 
 // the ⊖ badge on each widget in Arrange mode
+let badgeDown = null;   // the badge a press started on: a click only removes when it began there too
 document.addEventListener("pointerdown", e => {
-  if (e.target.closest?.(".rm-badge")) e.stopPropagation();   // not a drag
+  badgeDown = arrangeHit(e)?.closest(".rm-badge") || null;
+  if (badgeDown) e.stopPropagation();   // not a drag
 }, true);
 document.addEventListener("click", e => {
-  const badge = e.target.closest?.(".rm-badge");
-  if (!badge) return;
+  // (a click from the keyboard is aimed at the focused badge itself)
+  const badge = e.detail === 0 ? e.target.closest?.(".rm-badge") : arrangeHit(e)?.closest(".rm-badge");
+  if (!badge || (e.detail !== 0 && badge !== badgeDown)) return;
+  badgeDown = null;
   const name = Object.keys(DRAG_TARGETS).find(n => badge.parentElement.matches(DRAG_TARGETS[n]));
   if (name) removeWidget(name);
 });

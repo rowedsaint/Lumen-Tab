@@ -153,7 +153,7 @@ a { color: inherit; }
 .rs-handle[data-dir="sw"] { left: -8px; bottom: -8px; width: 16px; height: 16px; border-radius: 50%; cursor: nesw-resize; }
 .rs-handle[data-dir="e"] { right: -4px; top: calc(50% - 14px); width: 8px; height: 28px; border-radius: 4px; cursor: ew-resize; }
 .rs-handle[data-dir="s"] { bottom: -4px; left: calc(50% - 14px); width: 28px; height: 8px; border-radius: 4px; cursor: ns-resize; }
-.rs-handle:hover { transform: scale(1.25); }
+:root:not([data-arranging]) .rs-handle:hover { transform: scale(1.25); }
 /* a card stretching to its new size keeps its contents inside */
 [data-stretching] { overflow: clip; }
 .boxed:is(#clock-card, #greeting-card, #weather, #calendar, #worldclock, #timer, #recent, #bookmarks) { display: flex; flex-direction: column; justify-content: center; }
@@ -864,7 +864,14 @@ button.sc { border: 0; font: inherit; cursor: pointer; }
   outline: 2px dashed rgb(255 255 255 / .55); outline-offset: 6px;
   transition: outline-color .2s, outline-offset .25s var(--ease-out);
 }
-:root[data-arranging] #stage .drag-target:hover { outline-color: #fff; outline-offset: 9px; }
+:root[data-arranging] #stage .drag-target.hov { outline-color: #fff; outline-offset: 9px; }
+/* (what a press does is worked out from where things are, so the cursor says it, whatever is on top) */
+:root[data-arranging][data-arr-hit="move"] #stage .drag-target { cursor: grab; }
+:root[data-arranging][data-arr-hit="resize"], :root[data-arranging][data-arr-hit="resize"] :is(body, #stage, #stage *) { cursor: nesw-resize !important; }
+:root[data-arranging][data-arr-hit="remove"], :root[data-arranging][data-arr-hit="remove"] :is(body, #stage, #stage *) { cursor: pointer !important; }
+:root[data-arranging] .widget:is(.hov-lift, :has(.hov-lift)) { z-index: 41 !important; }
+:root[data-arranging] .drag-target > .rs-handle.hot { transform: scale(1.25); }
+:root[data-arranging] .drag-target > .rm-badge.hot { background: #ff453a; transform: scale(1.12); }
 :root[data-arranging] #stage .drag-target.dragging { cursor: grabbing; outline: 2px solid #00ddff; outline-offset: 9px; }
 :root[data-arranging] .widget:has(.dragging), :root[data-arranging] .widget.dragging { z-index: 10; }
 :root[data-arranging] .round { opacity: 0; pointer-events: none; }
@@ -1390,7 +1397,7 @@ input[type=range]::-webkit-slider-thumb {
 /* ---------- Custom: a free canvas ---------- */
 :root[data-layout="custom"] #stage { position: fixed; inset: 0; width: auto; margin: 0; padding: 0; display: block; pointer-events: none; }
 :root[data-layout="custom"] #stage > .widget { position: absolute; left: 0; top: 0; margin: 0; pointer-events: auto; }
-:root[data-layout="custom"] :is(#search-wrap, #player-wrap) { width: calc(min(760px, 92vw) / var(--scale)); }
+:root[data-layout="custom"] :is(#search-wrap, #player-wrap) { width: calc(min(760px * var(--fit, 1), 92vw) / var(--scale)); }
 :root[data-layout="custom"] #shortcuts { width: max-content; max-width: calc(92vw / var(--scale)); }
 /* or a dock, placed like any other widget: one glass bar, side to side or top to bottom */
 :root[data-layout="custom"][data-sc-dock="on"] #shortcuts {
@@ -1411,7 +1418,7 @@ input[type=range]::-webkit-slider-thumb {
   cursor: pointer; pointer-events: auto; scale: calc(1 / var(--ws, 1)); transition: transform .15s var(--ease-out), background .15s;
 }
 .rm-badge::before { content: ""; position: absolute; left: 6px; right: 6px; top: 10px; height: 2px; border-radius: 1px; background: #fff; }
-.rm-badge:hover { background: #ff453a; transform: scale(1.12); }
+:root:not([data-arranging]) .rm-badge:hover { background: #ff453a; transform: scale(1.12); }
 :root:not([data-arranging]) .rm-badge { display: none; }
 
 /* the + Widgets button and its gallery */
@@ -1460,8 +1467,10 @@ input[type=range]::-webkit-slider-thumb {
 }
 .gal-ghost svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 /* the search and player rows are wider than what you see: only the visible part takes clicks */
-:root[data-layout="custom"] :is(#search-wrap, #player-wrap) { pointer-events: none; }
-:root[data-layout="custom"] :is(#search-wrap, #player-wrap) > * { pointer-events: auto; }
+/* (#stage > …: it has to outweigh the rule that lets each widget on the canvas take clicks) */
+:root[data-layout="custom"] #stage > :is(#search-wrap, #player-wrap) { pointer-events: none; }
+:root[data-layout="custom"]:not([data-arranging]) #stage > #search-wrap > *,
+:root[data-layout="custom"]:not([data-arranging]) #stage > #player-wrap > .pl-box > #player { pointer-events: auto; }
 
 /* a widget's own corner placement (the player's) must not stretch it on the canvas */
 :root[data-layout="custom"] #stage > .widget { right: auto; bottom: auto; z-index: var(--cz, 0); }

@@ -453,7 +453,7 @@ function applyOrder() {
       el.style.order = i;
       el.style.setProperty("--rank", i);   // entrance stagger follows the order too
     }));
-  }, S.scale / 100);
+  }, pageScale());
 }
 
 function moveOrder(from, to) {
@@ -721,8 +721,63 @@ function edgeRate(el, axis) {
    Growing, the contents zoom by the smaller of the two stretches and the box takes the rest.
    Shift keeps the proportions, Alt turns the guides off for this drag. */
 let sizing = null;
+
+/* What a press in Arrange mode is aimed at, worked out from where things are on screen rather than from
+   which element happens to be on top, so nothing invisible (a wide row, a stretched box, anything else)
+   can get in the way. Widgets are tried front to back, each with its handles and ⊖ badge first (they
+   reach a little past the corner). A press brings a widget to the front, so its handles are free after. */
+const ARRANGE_UI = "#arrange-bar, #gallery, #toast, #keys-help, #folder-pop, .panel, #open-settings";
+const hitMemo = new WeakMap();
+function arrangeTargets() {   // visible widgets, the one on top first
+  const out = [];
+  for (const [name, sel] of Object.entries(DRAG_TARGETS)) {
+    if (name === "shortcuts" && S.layout === "orbit") continue;   // (the orbit's circle stays put)
+    for (const el of $$(sel)) {
+      if (!el.classList.contains("drag-target") || el.closest(".hidden")) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width && r.height) out.push({ name, el });
+    }
+  }
+  const z = S.layout === "custom" ? S.canvasZ || [] : [];
+  return out.sort((a, b) => (z.indexOf(b.name) - z.indexOf(a.name)) ||
+    (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? 1 : -1));
+}
+function arrangeHitAt(x, y) {
+  const inside = r => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+  for (const { name, el } of arrangeTargets()) {   // front to back: a widget's handles and badge, then the widget
+    for (const c of el.querySelectorAll(":scope > :is(.rs-handle, .rm-badge)")) {   // round: a circle, a touch bigger than drawn
+      const r = c.getBoundingClientRect();
+      if (r.width && Math.hypot(x - (r.left + r.right) / 2, y - (r.top + r.bottom) / 2) <= r.width / 2 + 2) return c;
+    }
+    if (inside(visualRect(name, el))) return el;
+  }
+  return null;
+}
+function arrangeHit(e) {
+  if (!("arranging" in root.dataset) || e.target.closest?.(ARRANGE_UI)) return null;
+  if (!hitMemo.has(e)) hitMemo.set(e, arrangeHitAt(e.clientX, e.clientY));
+  return hitMemo.get(e);
+}
+// pointing at something shows what a press would do; a covered widget comes forward while you point at its handle or badge
+let hovered = null, hotControl = null, hoverRaf = 0, hoverAt = null;
+function showArrangeHover() {
+  hoverRaf = 0;
+  const hit = !hoverAt || drag || sizing || !("arranging" in root.dataset) ? null : arrangeHitAt(...hoverAt);
+  const t = hit?.closest(".drag-target") || null, control = hit && hit !== t;
+  if (hovered !== t) { hovered?.classList.remove("hov", "hov-lift"); hovered = t; }
+  t?.classList.add("hov");
+  t?.classList.toggle("hov-lift", !!control);
+  if (hotControl !== (control ? hit : null)) { hotControl?.classList.remove("hot"); hotControl = control ? hit : null; hotControl?.classList.add("hot"); }
+  root.dataset.arrHit = !hit ? "" : hit.matches(".rm-badge") ? "remove" : hit.matches(".rs-handle") ? "resize" : "move";
+}
+document.addEventListener("pointermove", e => {
+  if (!("arranging" in root.dataset)) return;
+  hoverAt = e.target.closest?.(ARRANGE_UI) ? null : [e.clientX, e.clientY];
+  hoverRaf ||= requestAnimationFrame(showArrangeHover);
+}, true);
+document.documentElement.addEventListener("pointerleave", () => { hoverAt = null; hoverRaf ||= requestAnimationFrame(showArrangeHover); });
 function sizeState(s, W, H) {   // visual width/height on screen → zoom + box
-  const k = S.scale / 100;
+  const k = pageScale();
   // contents zoom only when both sides go the same way: growing both → the smaller stretch,
   // shrinking both → the gentler shrink; one side alone just reshapes the box
   // and squeezing a side below what the contents need shrinks them to fit
@@ -742,8 +797,8 @@ function applySizeState(s, W, H) {
   return st;
 }
 document.addEventListener("pointerdown", e => {
-  const handle = e.target.closest?.(".rs-handle");
-  if (!handle || !("arranging" in root.dataset) || e.button !== 0) return;
+  const handle = arrangeHit(e)?.closest(".rs-handle");
+  if (!handle || e.button !== 0) return;
   endSizing(); endDrag();   // one left over from a release we never saw
   e.preventDefault();
   e.stopImmediatePropagation();   // a resize, not a move
@@ -754,7 +809,7 @@ document.addEventListener("pointerdown", e => {
   enterCustom();   // on the free canvas the others stay exactly where they are
   claimCanvas();
   raiseCanvas(name);
-  const r = target.getBoundingClientRect(), z0 = sizeOf(name), k = S.scale / 100;
+  const r = target.getBoundingClientRect(), z0 = sizeOf(name), k = pageScale();
   // how far the right/bottom edge moves per px of width/height: 1 when the left edge stays put, ½ when centred
   const ex = edgeRate(target, "x"), ey = edgeRate(target, "y");
   // the size it takes on its own, with no box: below that the contents have to shrink
@@ -824,7 +879,7 @@ document.addEventListener("pointerup", endSizing, true);
 document.addEventListener("pointercancel", endSizing, true);
 
 document.addEventListener("dblclick", e => {
-  const handle = e.target.closest?.(".rs-handle");
+  const handle = arrangeHit(e)?.closest(".rs-handle");
   if (!handle) return;
   e.stopImmediatePropagation();
   const name = Object.keys(DRAG_TARGETS).find(n => handle.parentElement.matches(DRAG_TARGETS[n]));
@@ -905,7 +960,7 @@ let drag = null;
 document.addEventListener("pointerdown", e => {
   if (!("arranging" in root.dataset) || e.button !== 0) return;
   endSizing(); endDrag();   // one left over from a release we never saw: a new press always works
-  const target = e.target.closest(".drag-target");
+  const target = arrangeHit(e)?.closest(".drag-target");
   if (!target) return;
   const name = Object.keys(DRAG_TARGETS).find(n => target.matches(DRAG_TARGETS[n]));
   if (!name) return;
@@ -928,6 +983,7 @@ function startDrag() {
   d.box = { left: r.left, top: r.top, width: r.right - r.left, height: r.bottom - r.top };
   d.lines = snapLines(d.name);
   t.classList.add("dragging");
+  hoverAt = null; showArrangeHover();
 }
 // one layout per frame, however fast the pointer reports
 function dragFrame() {
@@ -1024,7 +1080,7 @@ document.addEventListener("pointerup", endDrag);
 document.addEventListener("pointercancel", endDrag);
 addEventListener("blur", () => { endSizing(); endDrag(); });   // switched away mid-drag
 document.addEventListener("dblclick", e => {
-  const target = "arranging" in root.dataset && S.layout !== "custom" && e.target.closest(".drag-target");
+  const target = S.layout !== "custom" && arrangeHit(e)?.closest(".drag-target");
   if (!target) return;
   resetOffsets([Object.keys(DRAG_TARGETS).find(n => target.matches(DRAG_TARGETS[n]))]);
 });
@@ -1102,7 +1158,8 @@ function applyLayout() {
   root.style.setProperty("--clock-font", S.clockFont === "same" ? "var(--font)" : fontStack(S.clockFont));
   root.style.setProperty("--clock-size", S.clockSize + "px");
   root.style.setProperty("--clock-weight", S.clockWeight);
-  root.style.setProperty("--scale", S.scale / 100);
+  root.style.setProperty("--scale", typeof pageScale === "function" ? pageScale() : S.scale / 100);   // (on the canvas: fitted to this window; canvas.js loads last)
+  root.style.setProperty("--fit", typeof canvasFit === "function" ? canvasFit().f : 1);
   root.style.setProperty("--v-pos", S.vPos + "vh");
 
   const visible = {
@@ -3180,6 +3237,7 @@ $$(".tabs button").forEach(b => b.addEventListener("click", () => {
 /* ---------------- import / export / reset ---------------- */
 $("#export").addEventListener("click", async () => {
   // the photos live in IndexedDB: put them in the file, so it works on another computer too
+  claimCanvas();   // the arrangement as it is on screen now, with the window size it is for
   const out = structuredClone(S);
   for (const img of out.imageHistory) {
     if (!img.src.startsWith("idb:")) continue;

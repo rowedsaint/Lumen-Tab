@@ -75,7 +75,7 @@ Moving anything by hand switches to Custom, starting from exactly what was on sc
 
 </details>
 
-**Smart guides** line widgets up with each other's edges and middles, a tidy 24 px apart, with the middle of the screen, or with a margin in from each edge. Spots are kept relative to the screen, so a widget in a corner stays in that corner on any window size, and on a smaller window widgets make room for each other instead of piling up (widgets you put on top of each other on purpose stay that way).
+**Smart guides** line widgets up with each other's edges and middles, a tidy 24 px apart, with the middle of the screen, or with a margin in from each edge. Your arrangement is kept as one picture of the window you made it in: in a smaller or bigger window, or at another browser zoom, the same picture is scaled to fit and centred, so every widget stays exactly where you put it relative to the others. Widgets you put on top of each other stay that way.
 
 <br>
 
