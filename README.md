@@ -219,9 +219,9 @@ The player shows and controls whatever Windows' own media controls see: Spotify,
 1. In Lumen Tab, turn on **Customise → Widgets → Media player**. Firefox asks to let Lumen Tab talk to other programs on your computer; allow it.
 2. Press <kbd>Windows</kbd> <kbd>R</kbd>, paste this and press <kbd>Enter</kbd> (the player shows the same command, with a Copy button):
    ```
-   powershell -ExecutionPolicy Bypass -c "irm https://github.com/rowedsaint/Lumen-Tab/releases/latest/download/get-helper.ps1|iex"
+   powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/rowedsaint/Lumen-Tab/main/native/get-helper.ps1|iex"
    ```
-   It downloads the helper from the latest release, puts it in `%LOCALAPPDATA%\Lumen Tab\helper` and registers it with Firefox. No admin rights needed.
+   It downloads the helper from GitHub, puts it in `%LOCALAPPDATA%\Lumen Tab\helper` and registers it with Firefox. No admin rights needed.
 3. Go back to Firefox: the player connects by itself. **Helper** in the player settings should say *Connected*.
 
 Rather not paste a command? Download **[lumen-tab-helper.zip](https://github.com/rowedsaint/Lumen-Tab/releases/latest/download/lumen-tab-helper.zip)**, unzip it and double-click **Install.cmd**. Either way, the downloaded files can be deleted afterwards.

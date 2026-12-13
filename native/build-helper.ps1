@@ -1,5 +1,5 @@
-# Packs the media helper into web-ext-artifacts\lumen-tab-helper.zip, and copies the one-step
-# installer next to it as web-ext-artifacts\get-helper.ps1: attach both to every GitHub release.
+# Packs the media helper into web-ext-artifacts\lumen-tab-helper.zip, for the GitHub release.
+# (The one-step command needs no release file: get-helper.ps1 downloads the helper from the main branch.)
 #
 #   npm run build:helper
 
@@ -55,5 +55,4 @@ try {
 } finally { $archive.Dispose() }
 Remove-Item $stage -Recurse -Force
 
-Copy-Item (Join-Path $here 'get-helper.ps1') (Join-Path $out 'get-helper.ps1') -Force
-Write-Host "Made $zip and get-helper.ps1"
+Write-Host "Made $zip"

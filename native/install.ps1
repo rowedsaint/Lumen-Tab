@@ -22,8 +22,13 @@ try {
     $dir = $here
   } else {
     $dir = Join-Path $env:LOCALAPPDATA 'Lumen Tab\helper'
-    if ($dir -ne $here) {
-      New-Item -ItemType Directory -Force $dir | Out-Null
+    New-Item -ItemType Directory -Force $dir | Out-Null
+    # already running from there? (the same folder can be spelled two ways, such as GEBRUI~1, so ask the disk)
+    $mark = '.lumen-here-' + [guid]::NewGuid()
+    New-Item -ItemType File (Join-Path $here $mark) | Out-Null
+    $same = Test-Path (Join-Path $dir $mark)
+    Remove-Item (Join-Path $here $mark) -Force
+    if (-not $same) {
       foreach ($f in $files) { Copy-Item (Join-Path $here $f) (Join-Path $dir $f) -Force }
     }
   }
